@@ -1,7 +1,7 @@
 // Bump on releases that change the offline bundle.
 const base = new URL(self.registration.scope).pathname;
 const prefix = base === "/" ? "kuranty-v" : "kuranty-" + base + "-v";
-const version = prefix + "2";
+const version = prefix + "3";
 const files = [
   "/", "/style.css", "/time.js", "/app.js", "/sky.js",
   "/assets/clock.svg", "/assets/moscow.webp", "/assets/kuranty.mp4",
