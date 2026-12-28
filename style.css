@@ -251,7 +251,7 @@ h2 { font: 400 26px var(--display); color: var(--gold) }
 }
 @media (max-width: 690px) and (max-aspect-ratio: 6/5) and (max-height: 690px) {
   main { height: 58%; padding-top: 94px }
-  #location { top: 50px }
+  #location { top: calc(max(var(--vpad),env(safe-area-inset-top)) + 40px) }
   .backdrop::before { height: 40% }
   .actions .pill { height: 3.15em }
   .year { margin: .09em 0 0 }
@@ -327,3 +327,9 @@ h2 { font: 400 26px var(--display); color: var(--gold) }
 #anthem:checked { background:var(--gold) }
 #anthem:checked::before { transform:translateX(1.1em); background:#09243d }
 @media(max-width:440px){ #about span { display:none } #about svg { width:21px;height:21px } .anthemOption {font-size:11px} }
+
+.extra { margin-top: .75em }
+#remind { display: inline-flex; align-items: center; text-decoration: none }
+@media (hover: hover) { :root:not([data-stage=greeting]) #remind:hover { background-color: #263d52d9; border-color: #ffe8acbd } }
+.extra:has([hidden] + [hidden]) { display: none }
+@media (max-width: 375px) { .extra .pill { padding-inline: .75em } }

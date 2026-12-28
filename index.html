@@ -5,7 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#061b32">
   <meta name="description" content="До Нового года в вашем часовом поясе. В полночь — видео со Спасской башни и двенадцать ударов курантов.">
-  <title>Куранты — до Нового года</title>
+  <title>Куранты онлайн: бой курантов в ваш Новый год 2027</title>
+  <link rel="canonical" href="https://kuranty.party/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kuranty.party/">
+  <meta property="og:title" content="Куранты в вашу полночь, а не в московскую">
+  <meta property="og:description" content="Обратный отсчёт и двенадцать ударов по местному времени. Без рекламы и обращения.">
+  <meta property="og:image" content="https://kuranty.party/preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="720">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/clock.svg" type="image/svg+xml">
   <link rel="preload" href="assets/moscow.webp" as="image">
   <link rel="stylesheet" href="style.css">
@@ -34,13 +43,13 @@
   <canvas id="sky" aria-hidden="true"></canvas>
   <video id="film" playsinline muted preload="auto" disablepictureinpicture src="assets/kuranty.mp4" aria-label="Спасская башня в полночь"></video>
   <div id="portraitFilm" aria-hidden="true">
-    <div class="filmGreeting"><span data-copy="happy"></span><strong id="filmYear"></strong></div>
+    <div class="filmGreeting"><span data-copy="happy">С Новым годом!</span><strong id="filmYear"></strong></div>
     <div id="strikes"></div>
   </div>
   <header>
     <button id="leave" class="glass pill" hidden><svg><use href="#close"/></svg><span></span></button>
     <button id="location" aria-haspopup="dialog" class="glass pill">
-      <svg><use href="#pin"/></svg><span id="city">Москва</span>
+      <svg><use href="#pin"/></svg><span id="city">Моё время</span>
       <time id="clock">00:00:00</time><svg><use href="#chevron"/></svg>
     </button>
     <div class="tools">
@@ -74,11 +83,15 @@
           <svg><use href="#play"/></svg><span>Репетиция</span>
         </button>
       </div>
+      <div class="actions extra">
+        <a id="remind" class="pill glass" target="_blank" rel="noopener noreferrer"><span data-copy="remind">Напомнить в 23:50</span></a>
+        <button id="share" class="pill glass"><span data-copy="share">Отправить друзьям</span></button>
+      </div>
     </section>
   </main>
   <footer>
     <button id="about" aria-haspopup="dialog"><svg><use href="#info"/></svg><span data-copy="about">О проекте</span></button>
-    <label class="anthemOption glass pill"><input type="checkbox" role="switch" id="anthem" checked><span data-copy="anthem"></span></label>
+    <label class="anthemOption glass pill"><input type="checkbox" role="switch" id="anthem"><span data-copy="anthem">Гимн после курантов</span></label>
     <button id="snow" class="glass circle" aria-pressed="true" aria-label="Снег"><svg><use href="#flake"/></svg></button>
   </footer>
   <div id="notice" role="status" hidden></div>
@@ -95,16 +108,16 @@
       <button class="dismiss"><svg><use href="#close"/></svg></button>
     </div>
     <div class="copy">
-      <p data-copy="intro"></p>
-      <p data-copy="soundTip"></p>
-      <p data-copy="previewTip"></p>
-      <p data-copy="accuracy"></p>
+      <p data-copy="intro">В 23:55 начинается пятиминутный отсчёт. В полночь звучат перезвон курантов Спасской башни и двенадцать ударов колокола.</p>
+      <p data-copy="soundTip">Заранее нажмите «Включить звук», проверьте громкость и оставьте вкладку активной.</p>
+      <p data-copy="previewTip">Режим «Репетиция» воспроизводит последние десять секунд отсчёта и бой курантов.</p>
+      <p data-copy="accuracy">Отсчёт ведётся по часам устройства. Для выбора часового пояса нажмите на название города.</p>
       <p id="offline" role="status" hidden></p>
-      <p class="credit"><span data-copy="credit"></span> <a href="https://www.kremlin.ru/" target="_blank" rel="noopener noreferrer">www.kremlin.ru</a>
+      <p class="credit"><span data-copy="credit">Видео и звук записаны 1 января 2025 года. Источник —</span> <a href="https://www.kremlin.ru/" target="_blank" rel="noopener noreferrer">www.kremlin.ru</a>
         · <a href="https://commons.wikimedia.org/wiki/File:Kremlin_Clock_chimes_in_2025.webm" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>
         · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
       </p>
-      <p class="credit"><span data-copy="music"></span> <a href="https://commons.wikimedia.org/wiki/File:Russian_Anthem_Instrumental.ogg">www.kremlin.ru · Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></p>
+      <p class="credit"><span data-copy="music">Гимн России в исполнении Президентского оркестра (2001).</span> <a href="https://commons.wikimedia.org/wiki/File:Russian_Anthem_Instrumental.ogg">www.kremlin.ru · Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></p>
     </div>
   </dialog>
 </body>

@@ -1,7 +1,7 @@
 // Bump on releases that change the offline bundle.
 const base = new URL(self.registration.scope).pathname;
 const prefix = base === "/" ? "kuranty-v" : "kuranty-" + base + "-v";
-const version = prefix + "3";
+const version = prefix + "4";
 const files = [
   "/", "/style.css", "/time.js", "/app.js", "/sky.js",
   "/assets/clock.svg", "/assets/moscow.webp", "/assets/kuranty.mp4",
@@ -23,7 +23,8 @@ self.addEventListener("activate", event => event.waitUntil((async () => {
 self.addEventListener("fetch", event => {
   const req = event.request;
   const url = new URL(req.url);
-  const path = url.pathname === base + "index.html" ? base : url.pathname;
+  const page = req.mode === "navigate" && !/\.\w+$/.test(url.pathname);
+  const path = page || url.pathname === base + "index.html" ? base : url.pathname;
   if (req.method !== "GET" || url.origin !== self.location.origin || !files.includes(path)) return;
   event.respondWith((async () => {
     const cached = await caches.match(path, {cacheName:version});

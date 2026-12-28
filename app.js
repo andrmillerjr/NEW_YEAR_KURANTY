@@ -5,6 +5,9 @@ const root = document.documentElement;
 const film = $("film");
 const strings = {
   ru: {
+    remind: "Напомнить в 23:50", share: "Отправить друзьям", copied: "Ссылка скопирована",
+    shareText: "Бой курантов в вашу полночь, а не в московскую. Откройте 31 декабря в 23:55 и включите звук:",
+    relayText: "У нас уже 2027! Передаю куранты дальше, они пробьют и в вашу полночь:",
     anthem: "Гимн после курантов", music: "Гимн России в исполнении Президентского оркестра (2001).",
     title: "До Нового года", happy: "С Новым годом!", wish: "Загадайте желание",
     days: "дней", hours: "часов", minutes: "минут", seconds: "секунд", zoneTitle: "Часовой пояс",
@@ -21,6 +24,9 @@ const strings = {
     credit: "Видео и звук записаны 1 января 2025 года. Источник —"
   },
   en: {
+    remind: "Remind me at 23:50", share: "Share", copied: "Link copied",
+    shareText: "Kremlin chimes at your own midnight. Open on 31 December at 23:55 and turn the sound on:",
+    relayText: "It is already 2027 here! Passing the chimes on, they will ring at your midnight too:",
     anthem: "Anthem after chimes", music: "Russian anthem, Presidential Orchestra (2001).",
     title: "Countdown to", happy: "Happy New Year!", wish: "Make a wish",
     days: "days", hours: "hours", minutes: "minutes", seconds: "seconds", zoneTitle: "Time zone",
@@ -43,7 +49,15 @@ const cities = [
   ["Asia/Omsk","Омск","Omsk"], ["Asia/Novosibirsk","Новосибирск","Novosibirsk"],
   ["Asia/Irkutsk","Иркутск","Irkutsk"], ["Asia/Yakutsk","Якутск","Yakutsk"],
   ["Asia/Vladivostok","Владивосток","Vladivostok"], ["Asia/Magadan","Магадан","Magadan"],
-  ["Asia/Kamchatka","Камчатка","Kamchatka"]
+  ["Asia/Kamchatka","Камчатка","Kamchatka"],
+  ["America/Los_Angeles","Лос-Анджелес","Los Angeles"], ["America/New_York","Нью-Йорк","New York"],
+  ["Europe/Lisbon","Лиссабон","Lisbon"], ["Europe/London","Лондон","London"],
+  ["Europe/Berlin","Берлин","Berlin"], ["Europe/Belgrade","Белград","Belgrade"],
+  ["Asia/Nicosia","Лимассол","Limassol"], ["Asia/Jerusalem","Тель-Авив","Tel Aviv"],
+  ["Europe/Istanbul","Стамбул","Istanbul"], ["Asia/Tbilisi","Тбилиси","Tbilisi"],
+  ["Asia/Yerevan","Ереван","Yerevan"], ["Asia/Dubai","Дубай","Dubai"],
+  ["Asia/Almaty","Алматы","Almaty"], ["Asia/Bangkok","Пхукет","Phuket"],
+  ["Asia/Makassar","Бали","Bali"]
 ];
 
 function getPref(key, fallback) {
@@ -56,7 +70,7 @@ function remember(key, value) {
 const zoneName = id => id === "local" ? Intl.DateTimeFormat().resolvedOptions().timeZone : id;
 let language = getPref("language", "ru") === "en" ? "en" : "ru";
 let copy = strings[language];
-let city = cities.find(c => c[0] === getPref("zone", "Europe/Moscow")) || cities[2];
+let city = cities.find(c => c[0] === getPref("zone", "local")) || cities[0];
 let clock = new NewYearClock(zoneName(city[0]));
 let stage, rehearsal = null, skipped = null;
 let enabled = false, currentSound = false;
@@ -81,7 +95,7 @@ function translate() {
   root.lang = language;
   $("offline").textContent = $("offline").dataset[language] || "";
   copy = strings[language];
-  document.title = language === "ru" ? "Куранты — до Нового года" : "Kuranty — New Year countdown";
+  document.title = language === "ru" ? "Куранты онлайн: бой курантов в ваш Новый год 2027" : "Kuranty — New Year countdown";
   document.querySelectorAll("[data-copy]").forEach(el => el.textContent = copy[el.dataset.copy]);
   fields.forEach(field => delete field.dataset.lang);
   document.querySelectorAll(".dismiss").forEach(el => label(el, copy.close));
@@ -170,7 +184,7 @@ async function keepAwake() {
 // 22 ms before its soundtrack. Schedule sound independently of video decoding.
 const lead = 0.295, videoLead = lead + 0.022;
 const anthem = $("anthem");
-anthem.checked = getPref("anthem","yes") !== "no";
+anthem.checked = getPref("anthem","no") === "yes";
 let anthemBuffer, anthemLoading;
 function loadAnthem() {
   if (!anthem.checked || !audioContext || anthemLoading) return;
@@ -201,6 +215,8 @@ function stopPlayback() {
   filmTarget = null;
 }
 function prepareAudio() {
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; }
+  catch { /* Continue with the default audio session. */ }
   audioContext ??= new (window.AudioContext || window.webkitAudioContext)();
   const ready = audioContext.resume();
   if (!decoding) {
@@ -409,6 +425,9 @@ function changeStage(next) {
   $("movieSound").hidden = !movie;
   $("sound").hidden = (greeting && !music) || movie;
   $("wish").hidden = stage !== "last";
+  const hideActions = movie || next === "final" || next === "last";
+  $("share").hidden = hideActions;
+  $("remind").hidden = hideActions || (greeting && !rehearsal) || clock.read(Date.now()).year !== 2027;
   $("rehearse").hidden = movie || music;
   $("rehearse").querySelector("span").textContent = greeting ? copy.replay : copy.preview;
   soundControls();
@@ -450,6 +469,24 @@ document.addEventListener("visibilitychange", () => {
     paint();
   }
 });
+$("remind").href = "https://calendar.google.com/calendar/render?" + new URLSearchParams({
+  action: "TEMPLATE", text: "Куранты: открыть kuranty.party и включить звук",
+  dates: "20261231T235000/20270101T001000", details: "https://kuranty.party/"});
+$("share").onclick = async () => {
+  const celebrating = !rehearsal && (stage === "greeting" || stage === "anthem");
+  const text = celebrating ? copy.relayText.replace("2027", clock.read(Date.now()).year) : copy.shareText;
+  const url = "https://kuranty.party/";
+  try {
+    if (navigator.share) await navigator.share({text, url});
+    else {
+      await navigator.clipboard.writeText(text + " " + url);
+      notify(copy.copied);
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") notify(url);
+  }
+};
+
 translate();
 tick();
 
