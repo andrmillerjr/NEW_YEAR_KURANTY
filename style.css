@@ -27,7 +27,7 @@
 }
 * { box-sizing: border-box }
 body, h1, h2, p { margin: 0; font-weight: inherit }
-body { height: 100vh; height: 100dvh; min-height: 340px; isolation: isolate; position: relative; overflow-x: hidden }
+body { z-index: 0; height: 100vh; height: 100dvh; min-height: 340px; isolation: isolate; position: relative; overflow-x: hidden }
 [hidden], .icons { display: none !important }
 button, a { color: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation }
 button {
@@ -38,15 +38,20 @@ button {
 button:active { transform: scale(.965) }
 :focus-visible { outline: 2px solid #ffe4a3; outline-offset: 4px }
 svg { flex-shrink: 0; width: 1.4em; height: 1.4em; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
-.backdrop, .backdrop::before, #sky, #film { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -3; pointer-events: none }
-.backdrop { overflow: hidden; background: #051c33 url(assets/moscow.webp) left top/210% auto no-repeat }
+.backdrop, .backdrop::before, #sky, #film { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -3; pointer-events: none }
+.backdrop { overflow: hidden; background: #051c33 url(assets/moscow.jpg) left top/210% auto no-repeat }
 .backdrop::before {
   content: ""; z-index: auto;
-  background: linear-gradient(0deg,#00112599,transparent 13%), url(assets/moscow.webp) center center/100% 100% no-repeat;
+  background: linear-gradient(0deg,#00112599,transparent 13%), url(assets/moscow.jpg) center center/100% 100% no-repeat;
 }
 #sky { z-index: -2 }
 #film { z-index: -1; object-fit: contain; background: #000; opacity: 0; transition: opacity .65s }
-[data-stage="film"] #film { opacity: 1; transition-duration: .36s }
+[data-stage="film"] #film { z-index: 0; opacity: 1; transition-duration: .36s }
+#tvFootage, .tv #film { display: none }
+.tv[data-stage="film"] #tvFootage {
+  display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  object-fit: contain; background: #05182e url(assets/tv/tower.jpg) center / contain no-repeat;
+}
 [data-stage="film"] main, [data-stage="film"] footer { visibility: hidden }
 [data-stage="film"] header { background: linear-gradient(#0009, transparent); padding-bottom: 4vh }
 header .tools { margin-left: auto }
@@ -63,11 +68,13 @@ footer { bottom: 0; padding-bottom: max(var(--vpad),env(safe-area-inset-bottom))
 .circle svg { width: 1.55em; height: 1.55em }
 .pill { border-radius: 10em; padding-inline: 1.55em; white-space: nowrap }
 #location {
-  position: absolute; left: 50%; translate: -50% 0; height: clamp(42px,3.2vw,64px);
+  position: absolute; left: 0; right: 0; margin: 0 auto;
+  width: max-content; min-width: 0; max-width: 90%; height: clamp(42px,3.2vw,64px);
   padding-inline: 1.15em; font-weight: 600; font-size: clamp(14px,1.05vw,22px); gap: .53em;
 }
+#city { min-width: 0; overflow: hidden; text-overflow: ellipsis }
 #location svg:first-child { color: var(--gold); width: 1.27em }
-#clock { font-variant-numeric: tabular-nums; color: #daE5f5; letter-spacing: .04em; font-weight: 550 }
+#clock { flex-shrink: 0; font-variant-numeric: tabular-nums; color: #daE5f5; letter-spacing: .04em; font-weight: 550 }
 #clock::before { content: ""; width: 3px; height: 3px; display: inline-block; border-radius: 50%; background: var(--gold); margin: 0 .58em .23em 0 }
 #location svg:last-child { width: 1.18em }
 #about {
@@ -77,7 +84,7 @@ footer { bottom: 0; padding-bottom: max(var(--vpad),env(safe-area-inset-bottom))
 #snow { background-color: #00132d9e }
 #snow[aria-pressed=false] svg { opacity: .65 }
 #snow[aria-pressed=false]::after { content: ""; position: absolute; width: 1.7em; height: 1.5px; background: currentColor; transform: rotate(45deg) }
-#leave, #movieSound { background: #061423b8; padding-inline: 1.2em }
+#leave, #movieSound, #startMovie { background: #061423b8; padding-inline: 1.2em }
 #movieSound[aria-pressed=true] { border-radius: 50%; padding: 0; aspect-ratio: 1 }
 #movieSound[aria-pressed=true] span { display: none }
 main { height: 100%; display: grid; grid-template-columns: minmax(0,1fr); align-items: center; justify-items: start; padding: 0 0 10vh; pointer-events: none }
@@ -89,7 +96,7 @@ h1 { font-size: 1em; font-family: var(--display); line-height: 1.2; display: fle
 .overline i { background: linear-gradient(90deg, transparent, var(--gold)); width: 1.8em; height: 1px; position: relative }
 .overline i::after {
   content: ""; position: absolute; right: -.05em; width: .15em; height: .15em;
-  top: 50%; translate: 0 -50%; background: var(--gold); transform: rotate(45deg)
+  top: 50%; background: var(--gold); transform: translateY(-50%) rotate(45deg)
 }
 .overline i:last-child { transform: rotate(180deg) }
 .year { display: inline-flex; position: relative; font-size: 14.2em; margin: .063em 0 .04em; color: var(--gold) }
@@ -116,7 +123,7 @@ h1 { font-size: 1em; font-family: var(--display); line-height: 1.2; display: fle
 .unit span { display: flex; letter-spacing: -.035em }
 .unit b { display: inline-block; font-weight: 400; width: .64em }
 .unit + .unit::before, .unit + .unit::after {
-  content: ""; position: absolute; left: 0; translate: -50% 0; width: .072em; height: .072em;
+  content: ""; position: absolute; left: 0; transform: translateX(-50%); width: .072em; height: .072em;
   border-radius: 50%; top: .32em; background: var(--gold);
 }
 .unit + .unit::after { top: .67em }
@@ -135,7 +142,7 @@ h1 { font-size: 1em; font-family: var(--display); line-height: 1.2; display: fle
 #rehearse svg { width: 1.16em; fill: currentColor; stroke-width: 1.4 }
 #notice {
   background: #061a30f5; border: var(--border); box-shadow: 0 8px 40px #0005;
-  padding: .95em 1.4em; border-radius: 1.3em; position: fixed; z-index: 4; left: 50%; translate: -50% 0;
+  padding: .95em 1.4em; border-radius: 1.3em; position: fixed; z-index: 4; left: 50%; transform: translateX(-50%);
   bottom: 7%; max-width: 92%; width: max-content; text-align: center; font-size: 14px;
 }
 @media (hover: hover) {
@@ -166,13 +173,13 @@ h2 { font: 400 26px var(--display); color: var(--gold) }
 .credit { padding-top: 1.05em; border-top: 1px solid #ffffff36; font-size: .86em; color: #ccdaeb }
 .credit a { color: var(--gold); text-underline-offset: .15em }
 /* The five-minute view and the last ten seconds share the same midnight. */
-:is([data-stage=final],[data-stage=last]) .long,
-:is([data-stage=final],[data-stage=last]) .year,
-:is([data-stage=final],[data-stage=last]) #rehearse,
+[data-stage=final] .long, [data-stage=last] .long,
+[data-stage=final] .year, [data-stage=last] .year,
+[data-stage=final] #rehearse, [data-stage=last] #rehearse,
 [data-stage=last] .unit:not(:last-child),
 [data-stage=last] .unit::before, [data-stage=last] .unit::after, [data-stage=last] small,
 [data-stage=greeting] #timer { display: none }
-:is([data-stage=final],[data-stage=last]) #timer { font-size: 13em; margin: .28em 0; color: var(--gold) }
+[data-stage=final] #timer, [data-stage=last] #timer { font-size: 13em; margin: .28em 0; color: var(--gold) }
 [data-stage=final] .unit:nth-child(3)::before, [data-stage=final] .unit:nth-child(3)::after { display: none }
 [data-stage=final] .unit small { font-size: max(.09em,11px) }
 [data-stage=last] #timer { margin: .10em 0 0; font-size: 17em }
@@ -220,8 +227,8 @@ h2 { font: 400 26px var(--display); color: var(--gold) }
   .unit small { font-size: max(.195em,10px) }
   .circle, header .pill, #location { height: clamp(38px,5.2vw,48px); font-size: clamp(13px,1.8vw,16px) }
   .tools { gap: 9px }
-  :is([data-stage=final],[data-stage=last],[data-stage=greeting]) main { padding-top: 16dvh }
-  :is([data-stage=final],[data-stage=last]) .overline { font-size: 3.9em }
+  [data-stage=final] main, [data-stage=last] main, [data-stage=greeting] main { padding-top: 16dvh }
+  [data-stage=final] .overline, [data-stage=last] .overline { font-size: 3.9em }
   [data-stage=last] #timer { font-size: 18em }
 }
 @media (max-aspect-ratio: 6/5) and (min-aspect-ratio: 89/100) {
@@ -236,11 +243,7 @@ h2 { font: 400 26px var(--display); color: var(--gold) }
   .unit small { font-size: clamp(9px, .228em,12px); letter-spacing: .13em; margin-top: .55em }
   .actions { font-size: clamp(12px, 3.45vw, 15px); gap: .75em }
   .actions .pill { padding-inline: 1.25em; height: 3.5em }
-  #location {
-    top: calc(max(var(--vpad),env(safe-area-inset-top)) + 48px);
-    border-color: transparent; background: none; backdrop-filter: none; font-size: 13px;
-  }
-  #location:hover { background-color: #112d46 }
+  #location { top: calc(max(var(--vpad),env(safe-area-inset-top)) + 48px); font-size: 13px }
   .backdrop::before { height: 44%; background-position: 80% top; background-size: 100% 100%, auto 100% }
   #about { font-size: 12px; margin-left: -.6em }
   #leave { font-size: 12px; padding-inline: 1em }
@@ -288,16 +291,16 @@ h2 { font: 400 26px var(--display); color: var(--gold) }
   [data-stage=film] .backdrop::before, [data-stage=film] .backdrop::after { opacity: 0 }
   [data-stage=film] #portraitFilm { display: block; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(transparent 79.5%, #02152991 88%, transparent) }
   [data-stage=film] .filmGreeting {
-    position: absolute; top: 17.5%; left: 50%; translate: -50% -50%; text-align: center;
+    position: absolute; top: 17.5%; left: 50%; transform: translate(-50%, -50%); text-align: center;
     font: 400 min(6.6vw, 3.15dvh)/1.2 var(--display); white-space: nowrap;
   }
   .filmGreeting strong { display: block; font-size: 2em; font-weight: 400; color: var(--gold); margin-top: .13em }
   [data-stage=film] #film {
-    height: min(94vw, 53%); top: 53%; translate: 0 -50%; object-fit: cover;
+    height: min(94vw, 53%); top: 53%; transform: translateY(-50%); object-fit: cover;
     border-block: 1px solid #ffda92a6;
   }
   #strikes {
-    position: absolute; left: 50%; translate: -50% 0; bottom: 11.5%;
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 11.5%;
     width: min(83%, 48dvh); display: flex; align-items: center; justify-content: space-between;
   }
   #strikes span { color: #c3ddffa6; transition: color .22s, filter .22s, scale .25s }
@@ -333,3 +336,27 @@ h2 { font: 400 26px var(--display); color: var(--gold) }
 @media (hover: hover) { :root:not([data-stage=greeting]) #remind:hover { background-color: #263d52d9; border-color: #ffe8acbd } }
 .extra:has([hidden] + [hidden]) { display: none }
 @media (max-width: 375px) { .extra .pill { padding-inline: .75em } }
+
+/* Keep the countdown centered and the full skyline visible on TV browsers. */
+.tv { --hpad: 4vw; --vpad: 4vh; --u: 1.03vw }
+.tv .backdrop { background: #051c33 url(assets/moscow.jpg) center bottom / cover no-repeat }
+.tv .backdrop::before { top: 0; height: 100%; background: linear-gradient(90deg, transparent 12%, rgba(3, 18, 35, .72) 39%, rgba(3, 18, 35, .66) 63%, transparent 92%); mask-image: none }
+.tv .backdrop::after { display: none }
+.tv main { display: flex; align-items: center; justify-content: center; height: 100%; padding: 0 0 10vh }
+.tv .postcard { width: 100% }
+.tv header, .tv footer { padding-left: var(--hpad); padding-right: var(--hpad) }
+.tv header { padding-top: var(--vpad) }
+.tv footer { padding-bottom: var(--vpad) }
+.tv .tools > * + *, .tv .actions > * + * { margin-left: .75em }
+.tv .tools [hidden] + :last-child, .tv .actions [hidden] + :last-child { margin-left: 0 }
+.tv .pill { padding-left: 1em; padding-right: 1em }
+.tv .pill > svg { margin-right: .4em }
+.tv #movieSound[aria-pressed=true] > svg { margin-right: 0 }
+.tv .tools, .tv .actions, .tv button { gap: 0 }
+.tv .actions { font-size: 1.16vw }
+.tv .circle, .tv header .pill { height: 5.8vh; font-size: 1.12vw }
+.tv .circle, .tv #movieSound[aria-pressed=true] { width: 5.8vh; padding: 0 }
+.tv #location { position: static; width: auto; margin: 0 }
+.tv #location > * + * { margin-left: .4em }
+.tv :focus { outline: 2px solid #ffe4a3; outline-offset: 4px }
+#movieSound, #startMovie { background-color: #061423 }

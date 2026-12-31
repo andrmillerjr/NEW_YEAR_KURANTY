@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru" data-stage="countdown">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07192c">
+  <title>До Нового года · ТВ</title>
+  <style>
+    * { box-sizing: border-box }
+    html { color: #fff3da; background: #07192c; font: 18px Arial, sans-serif }
+    body { margin: 0; padding: 3vh 4vw; text-align: center }
+    header { text-align: left; min-height: 2.4em }
+    header button { float: right }
+    button, select { font: inherit; color: inherit; background: #12314a; border: 1px solid #8195a5; border-radius: .35em; padding: .5em .7em }
+    button:focus, select:focus, a:focus, input:focus, audio:focus { outline: 3px solid #ffdc8d; outline-offset: 3px }
+    a { color: #ffdc8d }
+    main { margin: 1.5vh auto; max-width: 90vw }
+    h1 { font-size: 4.1vh; margin: .2em 0; font-weight: normal }
+    #year, #digits { margin: .15em 0; font-size: 9vh; color: #ffdc8d; letter-spacing: .03em }
+    #year { font-size: 12vh }
+    #picture { display: block; width: auto; height: 23vh; max-width: 90vw; margin: .6em auto; background: #0e2336 }
+    [data-stage="last"] #year, [data-stage="final"] #year, [data-stage="film"] #digits, [data-stage="greeting"] #digits { display: none }
+    [data-stage="film"] #year { display: none }
+    [data-stage="film"] #picture { height: 56vh }
+    .controls { margin: .6em 0 }
+    .controls > * { margin: .3em }
+    #sound { background: #ffdc8d; color: #07192c }
+    audio { display: block; margin: .5em auto; width: 21em; max-width: 85vw }
+    #status { min-height: 1.3em; margin: .4em 0 }
+    footer { margin-top: .6em }
+    footer a { margin: 0 .45em }
+  </style>
+  <script defer src="/live-time.js"></script>
+  <script defer src="/tv-basic.js"></script>
+</head>
+<body>
+  <header>
+    <select id="zone" aria-label="Часовой пояс"><option value="local">Моё время</option></select>
+    <time id="clock"></time>
+    <button id="language" type="button" lang="en">EN</button>
+  </header>
+  <main>
+    <h1 id="heading">До Нового года</h1>
+    <p id="year"></p>
+    <p id="digits" role="timer" aria-live="off"></p>
+    <img id="picture" src="/assets/tv-basic/skyline.jpg" width="320" height="180" alt="Москва">
+  </main>
+  <div class="controls">
+    <button id="sound" type="button" aria-pressed="false">Включить звук</button>
+    <button id="rehearse" type="button">Репетиция</button>
+    <label><input id="anthem" type="checkbox"> <span data-copy="anthem">Гимн после курантов</span></label>
+    <label><span data-copy="format">Формат звука</span>
+      <select id="format"><option value="wav">WAV</option><option value="mp3">MP3</option></select>
+    </label>
+  </div>
+  <audio id="audio" controls preload="none" src="/assets/tv-basic/test.wav"></audio>
+  <p id="status" role="status"></p>
+  <noscript><p><a href="/assets/tv-basic/show.wav">Куранты WAV</a> · <a href="/assets/tv/show.mp3">Куранты MP3</a></p></noscript>
+  <footer>
+    <a href="/assets/kuranty-tv-show.mp4" download data-copy="file">Видео для USB</a>
+    <a href="/assets/tv-basic/usb-with-anthem.mp4" download data-copy="anthemFile">Видео для USB с гимном</a>
+    <a href="/live.html?desktop=1" data-copy="desktop">Версия для ПК</a>
+  </footer>
+</body>
+</html>

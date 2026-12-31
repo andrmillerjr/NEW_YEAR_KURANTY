@@ -9,13 +9,13 @@
   let w, h, flakes, frame = 0, last = 0, nextBurst = 0;
   let sparks = [];
   function size() {
-    const dpr = Math.min(1.7, window.devicePixelRatio || 1);
+    const dpr = Math.min(tv ? 1 : 1.7, window.devicePixelRatio || 1);
     w = canvas.clientWidth;
     h = canvas.clientHeight;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.scale(dpr, dpr);
-    flakes = Array.from({length: Math.min(230, Math.round(w * h / 6600))}, () => ({
+    flakes = Array.from({length: Math.min(tv ? 75 : 230, Math.round(w * h / 6600))}, () => ({
       x: Math.random() * w, y: Math.random() * h,
       r: .4 + Math.random() ** 3 * 1.65,
       phase: Math.random() * 6.28, speed: .5 + Math.random()

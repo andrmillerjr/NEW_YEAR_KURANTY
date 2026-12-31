@@ -3,6 +3,16 @@
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
 const film = $("film");
+const tv = new URLSearchParams(location.search).get("desktop") !== "1" &&
+  /smart[- ]?tv|tizen|hbbtv|web[o0]s|netcast|viera|googletv|aft[a-z]+\b/i.test(navigator.userAgent);
+root.classList.toggle("tv", tv);
+const AudioEngine = window.AudioContext || window.webkitAudioContext;
+const desktopMovie = "assets/kuranty.mp4";
+const tvMovie = "assets/kuranty-tv-show.mp4";
+const tvWebMovie = "assets/kuranty-tv-show.webm";
+let nativeSound = tv || !AudioEngine;
+let filmPath = nativeSound ? tvMovie : desktopMovie;
+if (!tv) film.src = filmPath;
 const strings = {
   ru: {
     remind: "Напомнить в 23:50", share: "Отправить друзьям", copied: "Ссылка скопирована",
@@ -14,9 +24,9 @@ const strings = {
     on: "Звук включён", enable: "Включить звук", disable: "Выключить звук", replay: "Слушать ещё раз",
     preview: "Репетиция", leave: "Выйти из репетиции", skip: "К открытке", about: "О проекте",
     expand: "На весь экран", shrink: "Свернуть", close: "Закрыть", film: "Спасская башня в полночь",
-    noSound: "Не удалось запустить звук. Нажмите ещё раз.", noVideo: "Видео недоступно. Звон прозвучит, если включён звук.",
+    noSound: "Не удалось запустить звук. Нажмите ещё раз.", noVideo: "Не удалось загрузить видео.",
     noFull: "В этом браузере полноэкранный режим недоступен.", ready: "Звук включён. Куранты прозвучат в полночь.",
-    snowOn: "Включить снег", snowOff: "Остановить снег", local: "Моё время",
+    startMovie: "Запустить видео", loadingVideo: "Загружаем видео…", snowOn: "Включить снег", snowOff: "Остановить снег", local: "Моё время",
     intro: "В 23:55 начинается пятиминутный отсчёт. В полночь звучат перезвон курантов Спасской башни и двенадцать ударов колокола.",
     soundTip: "Заранее нажмите «Включить звук», проверьте громкость и оставьте вкладку активной.",
     previewTip: "Режим «Репетиция» воспроизводит последние десять секунд отсчёта и бой курантов.",
@@ -33,9 +43,9 @@ const strings = {
     on: "Sound on", enable: "Enable sound", disable: "Mute", replay: "Play again",
     preview: "Rehearse", leave: "Exit rehearsal", skip: "Skip to greeting", about: "About",
     expand: "Full screen", shrink: "Exit full screen", close: "Close", film: "Spasskaya Tower at midnight",
-    noSound: "Unable to start sound. Tap to try again.", noVideo: "Video unavailable. The bells will still play if sound is on.",
+    noSound: "Unable to start sound. Tap to try again.", noVideo: "Could not load the video.",
     noFull: "Full screen is unavailable in this browser.", ready: "Sound is on. The bells will play at midnight.",
-    snowOn: "Start snow", snowOff: "Stop snow", local: "My time",
+    startMovie: "Start video", loadingVideo: "Loading video…", snowOn: "Start snow", snowOff: "Stop snow", local: "My time",
     intro: "At 23:55 the final five minutes begin. The opening chime marks midnight, followed by twelve deep strikes. Just the Spasskaya Tower and its bells.",
     soundTip: "Select “Enable sound” ahead of time. You’ll hear one test strike. Check the volume and keep this page on screen.",
     previewTip: "“Rehearse” plays the last ten seconds and the full recording with sound. Your real countdown settings will be preserved.",
@@ -43,29 +53,13 @@ const strings = {
     credit: "Video and audio recorded on 1 January 2025 by"
   }
 };
-const cities = [
-  ["local"], ["Europe/Kaliningrad","Калининград","Kaliningrad"], ["Europe/Moscow","Москва","Moscow"],
-  ["Europe/Samara","Самара","Samara"], ["Asia/Yekaterinburg","Екатеринбург","Yekaterinburg"],
-  ["Asia/Omsk","Омск","Omsk"], ["Asia/Novosibirsk","Новосибирск","Novosibirsk"],
-  ["Asia/Irkutsk","Иркутск","Irkutsk"], ["Asia/Yakutsk","Якутск","Yakutsk"],
-  ["Asia/Vladivostok","Владивосток","Vladivostok"], ["Asia/Magadan","Магадан","Magadan"],
-  ["Asia/Kamchatka","Камчатка","Kamchatka"],
-  ["America/Los_Angeles","Лос-Анджелес","Los Angeles"], ["America/New_York","Нью-Йорк","New York"],
-  ["Europe/Lisbon","Лиссабон","Lisbon"], ["Europe/London","Лондон","London"],
-  ["Europe/Berlin","Берлин","Berlin"], ["Europe/Belgrade","Белград","Belgrade"],
-  ["Asia/Nicosia","Лимассол","Limassol"], ["Asia/Jerusalem","Тель-Авив","Tel Aviv"],
-  ["Europe/Istanbul","Стамбул","Istanbul"], ["Asia/Tbilisi","Тбилиси","Tbilisi"],
-  ["Asia/Yerevan","Ереван","Yerevan"], ["Asia/Dubai","Дубай","Dubai"],
-  ["Asia/Almaty","Алматы","Almaty"], ["Asia/Bangkok","Пхукет","Phuket"],
-  ["Asia/Makassar","Бали","Bali"]
-];
 
 function getPref(key, fallback) {
   try { return localStorage.getItem("kuranty-" + key) || fallback; }
-  catch { return fallback; }
+  catch (error) { return fallback; }
 }
 function remember(key, value) {
-  try { localStorage.setItem("kuranty-" + key, value); } catch { /* Private browsing */ }
+  try { localStorage.setItem("kuranty-" + key, value); } catch (error) { /* Private browsing */ }
 }
 const zoneName = id => id === "local" ? Intl.DateTimeFormat().resolvedOptions().timeZone : id;
 let language = getPref("language", "ru") === "en" ? "en" : "ru";
@@ -86,7 +80,9 @@ function label(button, text) {
   button.setAttribute("aria-label", text);
 }
 function icon(button, name) {
-  button.querySelector("use").setAttribute("href", "#" + name);
+  const use = button.querySelector("use");
+  use.setAttribute("href", "#" + name);
+  use.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", "#" + name);
 }
 function cityName(c) {
   return c[0] === "local" ? copy.local : c[language === "ru" ? 1 : 2];
@@ -105,6 +101,8 @@ function translate() {
   $("city").textContent = cityName(city);
   $("location").title = copy.zoneTitle;
   film.setAttribute("aria-label", copy.film);
+  $("tvFootage").setAttribute("aria-label", copy.film);
+  $("startMovie").querySelector("span").textContent = tv ? copy.enable : copy.startMovie;
   label($("snow"), $("snow").getAttribute("aria-pressed") === "true" ? copy.snowOff : copy.snowOn);
   fullScreenLabel();
   stage = null;
@@ -117,14 +115,19 @@ $("language").onclick = () => {
 };
 function showZones() {
   const list = $("zoneList");
-  list.replaceChildren();
+  list.textContent = "";
   for (const c of cities) {
     const button = document.createElement("button");
     const zone = zoneName(c[0]);
-    const utc = new Intl.DateTimeFormat("en", {timeZone: zone, timeZoneName: "longOffset"})
-      .formatToParts(new Date()).find(p => p.type === "timeZoneName").value.replace("GMT","UTC");
+    let zoneFormat;
+    try {
+      zoneFormat = new Intl.DateTimeFormat("en", {timeZone: zone, timeZoneName: "longOffset"});
+    } catch (error) {
+      zoneFormat = new Intl.DateTimeFormat("en", {timeZone: zone, timeZoneName: "short"});
+    }
+    const utc = zoneFormat.formatToParts(new Date()).find(p => p.type === "timeZoneName").value.replace("GMT", "UTC");
     button.setAttribute("aria-pressed", c === city);
-    button.innerHTML = '<svg aria-hidden="true"><use href="#check"/></svg><span></span><small></small>';
+    button.innerHTML = '<svg aria-hidden="true"><use href="#check" xlink:href="#check"/></svg><span></span><small></small>';
     button.querySelector("span").textContent = cityName(c);
     button.querySelector("small").textContent = utc;
     button.onclick = () => {
@@ -136,7 +139,7 @@ function showZones() {
       $("zones").close();
       translate();
     };
-    list.append(button);
+    list.appendChild(button);
   }
   $("zones").showModal();
   list.querySelector('[aria-pressed="true"]').focus();
@@ -167,30 +170,48 @@ $("fullscreen").onclick = async () => {
     } else await (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
     if (document.fullscreenElement || document.webkitFullscreenElement) keepAwake();
     else releaseIfIdle();
-  } catch { notify(copy.noFull); }
+  } catch (error) { notify(copy.noFull); }
 };
 let wakeLock;
 function releaseIfIdle() {
   if (!currentSound && !document.fullscreenElement && !document.webkitFullscreenElement) {
-    wakeLock?.release().catch(() => {});
+    if (wakeLock && !wakeLock.released) wakeLock.release().catch(() => {});
   }
 }
 document.addEventListener("fullscreenchange", releaseIfIdle);
 async function keepAwake() {
   if (wakeLock && !wakeLock.released || document.hidden || !navigator.wakeLock) return;
-  try { wakeLock = await navigator.wakeLock.request("screen"); } catch { /* Optional on supported displays */ }
+  try { wakeLock = await navigator.wakeLock.request("screen"); } catch (error) { /* Optional on supported displays */ }
 }
 // The first chime attacks 295 ms into the decoded audio. The video starts
 // 22 ms before its soundtrack. Schedule sound independently of video decoding.
 const lead = 0.295, videoLead = lead + 0.022;
+const tvVideoLead = 10;
+const soundScripts = {};
+function loadSoundData(name, variable) {
+  if (window[variable]) return Promise.resolve(window[variable]);
+  if (soundScripts[name]) return soundScripts[name];
+  soundScripts[name] = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "assets/" + name + ".js";
+    script.onload = () => window[variable] ? resolve(window[variable]) : reject(new Error("Missing audio data"));
+    script.onerror = () => reject(new Error("Could not load audio data"));
+    document.head.appendChild(script);
+  }).catch(error => {
+    delete soundScripts[name];
+    throw error;
+  });
+  return soundScripts[name];
+}
+if (!nativeSound) loadSoundData("chimes", "kurantyMP3").catch(() => {});
 const anthem = $("anthem");
 anthem.checked = getPref("anthem","no") === "yes";
 let anthemBuffer, anthemLoading;
 function loadAnthem() {
-  if (!anthem.checked || !audioContext || anthemLoading) return;
-  anthemLoading = Promise.resolve().then(() => {
-    const bytes = Uint8Array.from(atob(window.anthemMP3), c => c.charCodeAt(0));
-    return audioContext.decodeAudioData(bytes.buffer);
+  if (!anthem.checked || nativeSound || !audioContext || anthemLoading) return;
+  anthemLoading = loadSoundData("anthem", "anthemMP3").then(data => {
+    const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+    return decodeAudio(bytes.buffer);
   }).then(buffer => { anthemBuffer = buffer; }).catch(() => {
     anthemLoading = null;
     anthem.checked = false;
@@ -203,29 +224,113 @@ anthem.onchange = () => {
   paint();
 };
 let audioContext, decoding, track, playing, sample, scheduledAt, scheduledTarget;
-let filmTarget, lastVideoCheck = 0, videoFailed = Boolean(film.error);
+let filmTarget, lastVideoCheck = 0, videoFailed = false, videoBlocked = false;
+let filmReady = false, filmStartedAt = 0, localFilm, localFilmLoading;
+let countdownToneTarget, countdownToneSecond;
+let countdownAudio, countdownAudioTarget, countdownAudioFailed;
+let filmAttempt = 0, soundAttempt = 0;
+let nativeTrack, nativeKind, nativeAutoAttempt;
+const tvShow = tv ? new TvShow($("tvFootage"), result => {
+  if (result === "testReady") notify(copy.ready);
+  if (result === "testFailed" || result === "blocked") notify(copy.noSound);
+  if (result === "blocked" || result === "playing") $("startMovie").hidden = !tvShow.blocked;
+}) : null;
+if (tvShow) tvShow.sheet(0);
+
 function silence() {
-  playing?.stop();
-  sample?.stop();
+  if (playing) playing.stop();
+  if (sample) sample.stop();
   playing = sample = scheduledTarget = null;
 }
 function stopPlayback() {
   silence();
+  stopCountdownAudio();
+  if (tvShow) tvShow.reset();
+  filmAttempt++;
   film.pause();
+  film.muted = true;
   filmTarget = null;
+  filmReady = false;
+  videoBlocked = false;
+  if (nativeTrack) nativeTrack.pause();
+  nativeAutoAttempt = null;
+}
+function decodeAudio(bytes) {
+  return new Promise((resolve, reject) => {
+    const result = audioContext.decodeAudioData(bytes, resolve, reject);
+    if (result && result.then) result.then(resolve, reject);
+  });
 }
 function prepareAudio() {
-  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; }
-  catch { /* Continue with the default audio session. */ }
-  audioContext ??= new (window.AudioContext || window.webkitAudioContext)();
-  const ready = audioContext.resume();
+  if (!audioContext) audioContext = new AudioEngine();
+  const ready = audioContext.resume ? audioContext.resume() : undefined;
   if (!decoding) {
-    // Inline MP3 bytes keep a double-clicked, file:// copy usable offline.
-    const mp3 = Uint8Array.from(atob(window.kurantyMP3), ch => ch.charCodeAt(0));
-    decoding = audioContext.decodeAudioData(mp3.buffer).then(buffer => { track = buffer; });
+    decoding = loadSoundData("chimes", "kurantyMP3").then(data => {
+      const mp3 = Uint8Array.from(atob(data), ch => ch.charCodeAt(0));
+      return decodeAudio(mp3.buffer);
+    }).then(buffer => { track = buffer; }, error => {
+      decoding = null;
+      throw error;
+    });
   }
   return Promise.all([decoding, ready]);
 }
+
+function playMedia(media, rejected) {
+  try {
+    const result = media.play();
+    if (result && result.catch) result.catch(rejected);
+  } catch (error) {
+    rejected(error);
+  }
+}
+function selectFilm(path) {
+  filmAttempt++;
+  film.pause();
+  filmTarget = null;
+  filmReady = false;
+  videoFailed = videoBlocked = false;
+  filmPath = path;
+  film.src = path;
+}
+function primeFilm() {
+  if (videoFailed || localFilmLoading || filmTarget) return;
+  const attempt = ++filmAttempt;
+  // Prime the same element during a gesture and pause before the first chime.
+  film.muted = !(nativeSound && currentSound);
+  if (film.readyState && film.currentTime > .05) film.currentTime = 0;
+  function onPlaying() {
+    if (attempt !== filmAttempt || filmTarget) return;
+    film.pause();
+    film.muted = true;
+  }
+  film.addEventListener("playing", onPlaying, {once:true});
+  playMedia(film, () => film.removeEventListener("playing", onPlaying));
+}
+function playNativeTrack(kind, position) {
+  if (!nativeTrack) nativeTrack = new Audio();
+  if (nativeKind !== kind) {
+    nativeTrack.src = "assets/" + kind + ".mp3";
+    nativeKind = kind;
+  }
+  const attempt = soundAttempt;
+  function seek() {
+    if (soundAttempt === attempt && nativeKind === kind) nativeTrack.currentTime = position;
+  }
+  if (position || kind === "test-strike") {
+    if (nativeTrack.readyState) seek();
+    else nativeTrack.addEventListener("loadedmetadata", seek, {once:true});
+  }
+  if (kind === "test-strike") {
+    nativeTrack.addEventListener("playing", () => {
+      if (soundAttempt === attempt && nativeKind === kind) notify(copy.ready);
+    }, {once:true});
+  }
+  playMedia(nativeTrack, error => {
+    if (soundAttempt === attempt && error.name !== "AbortError") notify(copy.noSound);
+  });
+}
+
 function testStrike() {
   const gain = audioContext.createGain();
   const now = audioContext.currentTime;
@@ -250,26 +355,54 @@ function soundControls() {
   revealControls();
 }
 async function setSound(on, test) {
+  const attempt = ++soundAttempt;
   currentSound = on;
   if (!rehearsal) enabled = on;
   soundControls();
-  if (!on) { silence(); releaseIfIdle(); return; }
+  if (!on) {
+    silence();
+    stopCountdownAudio();
+    if (tvShow) {
+      tvShow.stop();
+      $("startMovie").hidden = true;
+    }
+    film.muted = true;
+    if (!filmTarget) { filmAttempt++; film.pause(); }
+    if (nativeTrack) nativeTrack.pause();
+    releaseIfIdle();
+    return;
+  }
   keepAwake();
+  const sampleRequested = test && !rehearsal && clock.read(Date.now()).target - Date.now() > 10000;
+  if (tvShow) {
+    if (sampleRequested) tvShow.testSound();
+    paint();
+    return;
+  }
+  if (rehearsal) playCountdownTone(rehearsal.target - Date.now(), rehearsal.target);
+  if (nativeSound) {
+    if (sampleRequested) playNativeTrack("test-strike", 0);
+    else if (filmTarget) film.muted = false;
+    else if (!rehearsal && stage !== "film" && stage !== "anthem") primeFilm();
+    paint();
+    return;
+  }
+  if (!filmTarget) primeFilm();
   try {
     await prepareAudio();
+    if (attempt !== soundAttempt || !currentSound) return;
     loadAnthem();
-    if (currentSound && test && !rehearsal && clock.read(Date.now()).target - Date.now() > 2500) {
+    if (sampleRequested) {
       testStrike();
       notify(copy.ready);
     }
     paint();
-  } catch {
-    decoding = null;
-    currentSound = false;
-    releaseIfIdle();
-    if (!rehearsal) enabled = false;
-    soundControls();
-    notify(copy.noSound);
+  } catch (error) {
+    if (attempt !== soundAttempt || !currentSound) return;
+    nativeSound = true;
+    selectFilm(tvMovie);
+    if (sampleRequested) playNativeTrack("test-strike", 0);
+    paint();
   }
 }
 $("sound").onclick = $("movieSound").onclick = () => setSound(!currentSound, true);
@@ -279,15 +412,80 @@ $("sound").onclick = $("movieSound").onclick = () => setSound(!currentSound, tru
 const strikes = [21.20,24.99,28.54,32.10,35.63,39.07,42.48,45.90,49.33,52.80,56.29,59.70];
 const markers = strikes.map(() => {
   const marker = document.createElement("span");
-  marker.innerHTML = '<svg><use href="#spark"/></svg>';
-  $("strikes").append(marker);
+  marker.innerHTML = '<svg><use href="#spark" xlink:href="#spark"/></svg>';
+  $("strikes").appendChild(marker);
   return marker;
 });
+function stopCountdownAudio() {
+  if (countdownAudio) countdownAudio.pause();
+  countdownAudioTarget = null;
+}
+
+function playCountdownTone(delta, target) {
+  if (nativeSound || !currentSound || delta <= 0 || delta > 10000) return;
+  if (countdownAudioTarget !== target) {
+    countdownAudioTarget = target;
+    countdownAudioFailed = false;
+    if (!countdownAudio) countdownAudio = new Audio();
+    const position = (10000 - delta) / 1000;
+    const failed = () => {
+      if (countdownAudioTarget === target) countdownAudioFailed = true;
+    };
+    countdownAudio.onloadedmetadata = () => {
+      if (countdownAudioTarget === target && position > .2 && countdownAudio.seekable.length &&
+          position < countdownAudio.seekable.end(0)) countdownAudio.currentTime = position;
+    };
+    countdownAudio.onerror = failed;
+    countdownAudio.src = "assets/countdown-beeps.mp3";
+    playMedia(countdownAudio, failed);
+  }
+  if (!countdownAudioFailed || !audioContext || audioContext.state !== "running") return;
+  const second = Math.ceil(delta / 1000);
+  if (countdownToneTarget === target && countdownToneSecond === second) return;
+  countdownToneTarget = target;
+  countdownToneSecond = second;
+  const now = audioContext.currentTime;
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  oscillator.frequency.value = 880;
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(.16, now + .008);
+  gain.gain.setValueAtTime(.16, now + .102);
+  gain.gain.linearRampToValueAtTime(0, now + .12);
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+  oscillator.onended = () => gain.disconnect();
+  oscillator.start(now);
+  oscillator.stop(now + .12);
+}
+
+function filmLead() {
+  return filmPath === desktopMovie ? videoLead : tvVideoLead;
+}
+
+function seekFilm(position) {
+  if (Math.abs(film.currentTime - position) < .08) return;
+  if (position === 0) { film.currentTime = 0; return; }
+  for (let i = 0; i < film.seekable.length; i++) {
+    if (film.seekable.start(i) <= position && position < film.seekable.end(i)) {
+      film.currentTime = position;
+      return;
+    }
+  }
+}
+
 function syncMedia(delta, target, now) {
   const elapsed = -delta / 1000;
+  if (tvShow) {
+    if (stage === "film") tvShow.draw(elapsed);
+    if (elapsed >= -10 && currentSound && tvShow.target !== target) {
+      tvShow.startSound(target, Math.max(0, 10 + elapsed), anthem.checked, "mp3");
+    }
+    return;
+  }
   const music = stage === "anthem";
   const buffer = music ? anthemBuffer : track;
-  if (buffer && currentSound && audioContext.state === "running") {
+  if (!nativeSound && buffer && currentSound && audioContext.state === "running") {
     const when = audioContext.currentTime - elapsed + (music ? 62.34 : -lead) - (audioContext.outputLatency || 0);
     // Re-anchor if sleep or a system time correction moved the clock.
     if (target !== scheduledTarget || Math.abs(when - scheduledAt) > .18) {
@@ -303,37 +501,121 @@ function syncMedia(delta, target, now) {
       }
     }
   }
-  if (music || elapsed < -videoLead || videoFailed) return;
+  if (nativeSound && currentSound && (music || videoFailed || videoBlocked || localFilmLoading && elapsed > 1) && elapsed >= 0) {
+    const kind = music ? "anthem" : "chimes";
+    const attemptKey = target + ":" + kind + ":" + soundAttempt;
+    if (nativeAutoAttempt !== attemptKey) {
+      nativeAutoAttempt = attemptKey;
+      const position = elapsed + (music ? -62.34 : lead);
+      playNativeTrack(kind, position > .75 ? position : 0);
+    }
+  }
+  if (music || elapsed < -filmLead() || videoFailed || videoBlocked || localFilmLoading) return;
   markers.forEach((star, i) => star.classList.toggle("lit", elapsed + lead >= strikes[i]));
-  const position = elapsed + videoLead;
-  if (filmTarget !== target) {
-    filmTarget = target;
+  const position = elapsed + filmLead();
+  if (filmTarget !== target) startFilm(position, target, now);
+  else if (!filmReady && now - filmStartedAt > 4500) failVideo();
+  else if (now - lastVideoCheck > 500) {
     lastVideoCheck = now;
-    film.muted = true;
-    if (Math.abs(film.currentTime - position) > .05) film.currentTime = position;
-    film.play().catch(error => {
-      if (error.name !== "AbortError" && filmTarget === target) failVideo();
-    });
-  } else if (now - lastVideoCheck > 500) {
-    lastVideoCheck = now;
-    if (film.paused && !film.ended && !document.hidden) film.play().catch(failVideo);
-    if (!film.seeking && Math.abs(film.currentTime - position) > .22) film.currentTime = position;
+    if (filmReady && film.paused && !film.ended && !document.hidden) startFilm(position, target, now);
+    else if (film.readyState >= 2 && !film.seeking && Math.abs(film.currentTime - position) > .75) seekFilm(position);
   }
 }
+
+function startFilm(position, target, now) {
+  const attempt = ++filmAttempt;
+  if (nativeTrack && !nativeTrack.paused) nativeTrack.pause();
+  filmTarget = target;
+  filmStartedAt = now;
+  lastVideoCheck = now;
+  videoBlocked = false;
+  $("startMovie").hidden = true;
+  film.muted = !nativeSound || !currentSound;
+  function seek() {
+    if (attempt === filmAttempt) seekFilm(position < .15 ? 0 : position);
+  }
+  if (film.readyState) seek();
+  else film.addEventListener("loadedmetadata", seek, {once:true});
+  playMedia(film, error => {
+    if (attempt !== filmAttempt || error.name === "AbortError") return;
+    if (error.name === "NotAllowedError") {
+      videoBlocked = true;
+      stage = null;
+      paint();
+    } else failVideo();
+  });
+}
+
 function failVideo() {
+  if (filmPath === desktopMovie) {
+    selectFilm(tvMovie);
+    return;
+  }
+  if (localFilmLoading) return;
+  if (filmPath === tvMovie && tv && film.canPlayType('video/webm; codecs="vp9, vorbis"')) {
+    selectFilm(tvWebMovie);
+    return;
+  }
+  if (!localFilm && typeof fetch === "function" && typeof URL.createObjectURL === "function" && location.protocol !== "file:") {
+    filmAttempt++;
+    film.pause();
+    filmTarget = null;
+    filmReady = false;
+    // Load the complete MP4 once when a TV refuses progressive delivery.
+    // The local URL lets the decoder seek without an origin byte-range request.
+    localFilmLoading = fetch(filmPath).then(response => {
+      if (!response.ok) throw new Error("Could not fetch video");
+      return response.blob();
+    }).then(blob => {
+      localFilm = URL.createObjectURL(blob);
+      film.src = localFilm;
+      videoFailed = videoBlocked = false;
+    }).catch(() => {
+      videoFailed = true;
+    }).then(() => {
+      localFilmLoading = null;
+      stage = null;
+      paint();
+    });
+    stage = null;
+    return;
+  }
   videoFailed = true;
-  if (filmTarget) notify(copy.noVideo);
   filmTarget = null;
+  filmReady = false;
   stage = null;
 }
 film.addEventListener("error", failVideo);
+film.addEventListener("playing", () => {
+  if (!filmTarget || filmReady) return;
+  filmReady = true;
+  stage = null;
+  paint();
+});
+$("startMovie").onclick = () => {
+  const now = Date.now();
+  const target = (rehearsal || clock.read(now)).target;
+  if (tvShow) {
+    tvShow.startSound(target, Math.max(0, 10 + (now - target) / 1000), anthem.checked, "mp3");
+    $("startMovie").hidden = true;
+    return;
+  }
+  startFilm(Math.max(0, (now - target) / 1000 + filmLead()), target, now);
+  stage = null;
+  paint();
+};
 
 function startRehearsal() {
   const now = Date.now();
   const live = clock.read(now);
   if (live.target > now && live.target - now <= 300000) return;
   stopPlayback();
-  rehearsal = {target: now + (stage === "greeting" ? 0 : 10000), year: live.year, startedBeforeMidnight: live.target > now};
+  if (videoFailed) {
+    if (localFilm) URL.revokeObjectURL(localFilm);
+    localFilm = null;
+    selectFilm(filmPath);
+  }
+  rehearsal = {target: now + (stage === "greeting" && !tvShow ? 0 : 10000), year: live.year, startedBeforeMidnight: live.target > now};
   stage = null;
   setSound(true, false);
   paint();
@@ -342,6 +624,7 @@ function startRehearsal() {
 function finishRehearsal() {
   stopPlayback();
   rehearsal = null;
+  soundAttempt++;
   currentSound = enabled;
   releaseIfIdle();
   stage = null;
@@ -361,13 +644,19 @@ document.addEventListener("keydown", event => {
 });
 
 const fields = ["days", "hours", "minutes", "seconds"].map($);
-const plural = new Intl.PluralRules("ru");
+const plural = Intl.PluralRules ? new Intl.PluralRules("ru") : null;
+function russianPlural(n) {
+  if (plural) return plural.select(n);
+  const last = n % 10, lastTwo = n % 100;
+  if (last === 1 && lastTwo !== 11) return "one";
+  return last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? "few" : "many";
+}
 const russianUnits = [
   {one:"день",few:"дня",many:"дней"}, {one:"час",few:"часа",many:"часов"},
   {one:"минута",few:"минуты",many:"минут"}, {one:"секунда",few:"секунды",many:"секунд"}
 ];
 function unitLabel(n, i) {
-  if (language === "ru") return russianUnits[i][plural.select(n)];
+  if (language === "ru") return russianUnits[i][russianPlural(n)];
   const unit = ["day","hour","minute","second"][i];
   return n === 1 ? unit : unit + "s";
 }
@@ -380,11 +669,12 @@ function updateDigits(delta) {
     field.dataset.lang = language;
     field.nextElementSibling.textContent = unitLabel(+value,i);
     field.dataset.value = value;
-    field.replaceChildren(...Array.from(value, digit => {
+    field.textContent = "";
+    Array.from(value).forEach(digit => {
       const el = document.createElement("b");
       el.textContent = digit;
-      return el;
-    }));
+      field.appendChild(el);
+    });
     field.parentElement.classList.toggle("three", value.length === 3);
   });
 }
@@ -392,7 +682,7 @@ let fadeTimer;
 function revealControls() {
   clearTimeout(fadeTimer);
   root.classList.remove("cinema");
-  if (stage === "film" && currentSound && !videoFailed) {
+  if (stage === "film" && currentSound && filmReady && !videoFailed && !videoBlocked) {
     fadeTimer = setTimeout(() => root.classList.add("cinema"), 2800);
   }
 }
@@ -412,17 +702,25 @@ function changeStage(next) {
     $("notice").hidden = true;
   }
   if (movie && videoFailed) notify(copy.noVideo);
-  if (greeting || next === "countdown" && (filmTarget || scheduledTarget)) stopPlayback();
+  else if (movie && localFilmLoading) notify(copy.loadingVideo);
+  if (next === "greeting" || next === "countdown" && (filmTarget || scheduledTarget)) stopPlayback();
+  if (music && filmTarget) {
+    filmAttempt++;
+    film.pause();
+    filmTarget = null;
+  }
   stage = next;
-  root.dataset.stage = music || (movie && videoFailed) ? "greeting" : stage;
+  const showGreeting = greeting || (movie && !tvShow && (!filmReady || videoFailed || videoBlocked));
+  root.dataset.stage = showGreeting ? "greeting" : stage;
   const heading = language === "en" && (next === "final" || next === "last") ? "Until midnight" : copy.title;
-  $("title").textContent = greeting || (movie && videoFailed) ? copy.happy : heading;
+  $("title").textContent = showGreeting ? copy.happy : heading;
   $("leave").hidden = !showLeave;
   $("leave").querySelector("span").textContent = rehearsal ? copy.leave : copy.skip;
   label($("leave"), rehearsal ? copy.leave : copy.skip);
   $("location").hidden = showLeave;
   $("language").hidden = movie;
-  $("movieSound").hidden = !movie;
+  $("movieSound").hidden = !movie && !(music && nativeSound);
+  $("startMovie").hidden = tvShow ? !tvShow.blocked : !(movie || next === "last") || !videoBlocked;
   $("sound").hidden = (greeting && !music) || movie;
   $("wish").hidden = stage !== "last";
   const hideActions = movie || next === "final" || next === "last";
@@ -440,6 +738,7 @@ function paint() {
   if (rehearsal && live.target - now <= 300000 && rehearsal.startedBeforeMidnight) {
     stopPlayback();
     rehearsal = null;
+    soundAttempt++;
     currentSound = enabled;
     releaseIfIdle();
     stage = null;
@@ -451,7 +750,10 @@ function paint() {
   if ($("year").textContent !== String(year)) $("filmYear").textContent = $("year").textContent = year;
   if ($("clock").textContent !== live.time) $("clock").textContent = live.time;
   if (next !== "film" && next !== "anthem" && next !== "greeting") updateDigits(delta);
-  if (delta <= 12000 && next !== "greeting") syncMedia(delta, target, now);
+  if (delta <= 12000 && next !== "greeting") {
+    playCountdownTone(delta, target);
+    syncMedia(delta, target, now);
+  }
 }
 function tick() {
   paint();
@@ -465,7 +767,9 @@ function tick() {
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
     if (currentSound || document.fullscreenElement || document.webkitFullscreenElement) keepAwake();
-    if (currentSound && audioContext?.state === "suspended") audioContext.resume().catch(() => notify(copy.noSound));
+    if (currentSound && !nativeSound && audioContext && audioContext.state === "suspended") {
+      Promise.resolve(audioContext.resume()).catch(() => notify(copy.noSound));
+    }
     paint();
   }
 });
@@ -493,6 +797,15 @@ tick();
 // Keep a complete local movie for seeking even if the network drops mid-show.
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   const status = $("offline");
+  let rangeSourceReady = false;
+  function useCachedMovie() {
+    if (tvShow || rangeSourceReady || !navigator.serviceWorker.controller || filmTarget || localFilm || localFilmLoading || rehearsal && !videoFailed) return;
+    rangeSourceReady = true;
+    filmAttempt++;
+    film.src = filmPath + "?cached=1";
+    if (videoFailed) stage = null;
+    videoFailed = false;
+  }
   function report(ru, en) {
     status.hidden = false;
     status.dataset.ru = ru;
@@ -507,8 +820,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     busy = true;
     report("Сохраняем для просмотра без интернета…", "Saving for offline playback…");
     try {
-      if (december && !navigator.serviceWorker.controller) {
-        const reg = await navigator.serviceWorker.register("sw.js");
+      if (!navigator.serviceWorker.controller || navigator.onLine) {
+        const reg = await navigator.serviceWorker.register(tv ? "sw.js?tv=1" : "sw.js", {updateViaCache:"none"});
+        if (reg.active && !reg.installing) await reg.update().catch(() => {});
         const worker = reg.installing;
         if (worker) await new Promise((resolve, reject) => {
           worker.onstatechange = () => {
@@ -518,20 +832,17 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
         });
       }
       await navigator.serviceWorker.ready;
-      const movie = await caches.match("assets/kuranty.mp4");
-      if (!movie) throw new Error("Missing offline video");
-      const blob = await movie.blob();
-      if (!filmTarget && Math.abs(clock.read(Date.now()).target - Date.now()) > 3000) {
-        film.src = URL.createObjectURL(blob);
-        videoFailed = false;
-      }
+      const media = await caches.match(tvShow ? "assets/tv/show.mp3" : filmPath);
+      if (!media) throw new Error("Missing offline media");
+      useCachedMovie();
       report("Готово к просмотру без интернета", "Ready for offline playback");
-    } catch {
+    } catch (error) {
       busy = false;
       report("Для просмотра нужен интернет", "Internet connection required for playback");
     }
   }
   window.addEventListener("online", prepareOffline);
+  navigator.serviceWorker.addEventListener("controllerchange", prepareOffline);
   setInterval(prepareOffline, 60000);
   prepareOffline();
 }

@@ -6,6 +6,10 @@ The recording is [Kremlin Clock chimes in 2025.webm](https://commons.wikimedia.o
 
 The Wikimedia Commons extract shows the Spasskaya Tower and contains the opening melody and all twelve hour strikes. The site uses the video re-encoded to H.264 in `assets/kuranty.mp4`. The soundtrack in `assets/chimes.js` is a base64-encoded MP3 with a level adjustment and a short fade at the end. Separate tracks allow the browser to schedule the bell audio independently of video decoding. The portrait layout crops the sides and adds a greeting and indicators. No endorsement is implied.
 
+The lightweight TV edition uses JPEG frames sampled from the same footage at four frames per second. Its audio files combine original countdown beeps with the same chimes and, when selected, the credited anthem recording. The MP4 and WebM compatibility editions use the same footage and audio at 960×540.
+
+The basic TV page uses individual 256×144 JPEGs sampled once per second from the same footage, with a mono PCM WAV edition of the same countdown, chimes, and optional anthem.
+
 The first note marks midnight. See the [bell-ringer's explanation in RBC](https://www.rbc.ru/rbcfreenews/5fe0475e9a794762dea3ba8f).
 
 ## Fonts
@@ -14,7 +18,7 @@ The first note marks midnight. See the [bell-ringer's explanation in RBC](https:
 
 ## Artwork
 
-The background in `assets/moscow.webp` is an original illustration generated with the built-in ImageGen tool and encoded as WebP. It depicts an imagined winter skyline. The actual clock footage plays at midnight.
+The background in `assets/moscow.jpg` is a JPEG conversion of the original illustration generated with the built-in ImageGen tool in `assets/moscow.webp`. It depicts an imagined winter skyline. The actual clock footage plays at midnight.
 
 ### Image prompt
 
@@ -26,4 +30,4 @@ Across the bottom 16% a charming layered old town with snow-covered dark blue ro
 
 ## Optional anthem
 
-[Russian Anthem Instrumental](https://commons.wikimedia.org/wiki/File:Russian_Anthem_Instrumental.ogg), music by A. Alexandrov, performed by the Presidential Orchestra in 2001. Source [www.kremlin.ru](http://flag.kremlin.ru/gimn/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Converted to MP3 at 3 dB lower gain and embedded in assets/anthem.js. This is separate from the clock footage.
+[Russian Anthem Instrumental](https://commons.wikimedia.org/wiki/File:Russian_Anthem_Instrumental.ogg), music by A. Alexandrov, performed by the Presidential Orchestra in 2001. Source [www.kremlin.ru](http://flag.kremlin.ru/gimn/), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Converted to MP3 at 3 dB lower gain and embedded in `assets/anthem.js`. The standalone MP3 contains the same audio for native playback. This is separate from the clock footage.

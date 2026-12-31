@@ -1,0 +1,28 @@
+name = "kuranty-party"
+main = "worker.mjs"
+compatibility_date = "2026-12-31"
+workers_dev = true
+routes = [{ pattern = "kuranty.party", custom_domain = true }]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = [
+  "/",
+  "/tv.html",
+  "/live.html",
+  "/live-*.js",
+  "/live-style.css",
+  "/assets/kuranty.mp4",
+  "/assets/kuranty-tv.mp4",
+  "/assets/kuranty-tv-show.mp4",
+  "/assets/kuranty-tv-show.webm",
+  "/assets/chimes.mp3",
+  "/assets/anthem.mp3",
+  "/assets/test-strike.mp3",
+  "/assets/countdown-beeps.mp3",
+  "/assets/tv/*.mp3",
+  "/assets/tv/*.m4a",
+  "/assets/tv-basic/*.wav",
+  "/assets/tv-basic/*.mp4"
+]

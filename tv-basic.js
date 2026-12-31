@@ -1,0 +1,234 @@
+"use strict";
+
+(function () {
+  const get = id => document.getElementById(id);
+  const audio = get("audio");
+  const format = get("format");
+  const zone = get("zone");
+  const anthem = get("anthem");
+  const sound = get("sound");
+  const labels = {
+    ru: {
+      local: "Моё время", zone: "Часовой пояс", title: "До Нового года", happy: "С Новым годом!",
+      enable: "Включить звук", mute: "Выключить звук", rehearse: "Репетиция", leave: "Выйти из репетиции",
+      anthem: "Гимн после курантов", format: "Формат звука", file: "Видео для USB",
+      anthemFile: "Видео для USB с гимном", desktop: "Версия для ПК",
+      play: "Нажмите ▶ на аудиоплеере.", failed: "Не удалось запустить звук. Выберите другой формат и нажмите ▶."
+    },
+    en: {
+      local: "My Time", zone: "Time zone", title: "Countdown to", happy: "Happy New Year!",
+      enable: "Enable sound", mute: "Mute", rehearse: "Rehearse", leave: "Exit rehearsal",
+      anthem: "Anthem after the chimes", format: "Audio format", file: "USB video",
+      anthemFile: "USB video with anthem", desktop: "Desktop site",
+      play: "Press Play on the audio player.", failed: "Could not start audio. Choose another format and press Play."
+    }
+  };
+  function pref(key, fallback) {
+    try { return localStorage.getItem("kuranty-" + key) || fallback; }
+    catch (error) { return fallback; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem("kuranty-" + key, value); }
+    catch (error) { /* Settings are optional. */ }
+  }
+  let language = pref("language", "ru") === "en" ? "en" : "ru";
+  let text = labels[language];
+  let clock;
+  let picture = get("picture");
+  let pendingFrame = null;
+  let shownFrame = -1;
+  let rehearsalTarget = null;
+  let audioTarget = null;
+  let audioAttempt = 0;
+  let audioKind = "test";
+  let audioHasAnthem = false;
+  let soundOn = false;
+  anthem.checked = pref("anthem", "no") === "yes";
+  format.value = pref("tv-format", "wav") === "mp3" ? "mp3" : "wav";
+
+  function translate() {
+    text = labels[language];
+    document.documentElement.lang = language;
+    get("language").textContent = language === "ru" ? "EN" : "RU";
+    zone.setAttribute("aria-label", text.zone);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), node => {
+      node.textContent = text[node.getAttribute("data-copy")];
+    });
+    const savedZone = zone.value || pref("zone", "local");
+    zone.textContent = "";
+    cities.forEach(city => {
+      const option = document.createElement("option");
+      option.value = city[0];
+      option.textContent = city[0] === "local" ? text.local : city[language === "ru" ? 1 : 2];
+      zone.appendChild(option);
+    });
+    zone.value = savedZone;
+    if (!zone.value) zone.value = "local";
+    setupClock();
+  }
+  function setupClock() {
+    const selected = zone.value === "local" ? undefined : zone.value;
+    try { clock = new NewYearClock(selected); }
+    catch (error) {
+      zone.value = "local";
+      clock = new NewYearClock();
+    }
+  }
+
+  function mediaPath(kind, withAnthem) {
+    if (kind === "test") return format.value === "wav" ? "/assets/tv-basic/test.wav" : "/assets/test-strike.mp3";
+    const name = withAnthem ? "show-with-anthem" : "show";
+    return format.value === "wav" ? "/assets/tv-basic/" + name + ".wav" : "/assets/tv/" + name + ".mp3";
+  }
+  function setMedia(kind, withAnthem, offset, play, retry) {
+    const attempt = ++audioAttempt;
+    audioKind = kind;
+    audioHasAnthem = withAnthem;
+    audio.muted = false;
+    function seek() {
+      for (let i = 0; offset > .15 && i < audio.seekable.length; i++) {
+        if (audio.seekable.start(i) <= offset && offset < audio.seekable.end(i)) {
+          audio.currentTime = offset;
+          break;
+        }
+      }
+    }
+    audio.onloadedmetadata = seek;
+    const failed = error => {
+      if (attempt !== audioAttempt || error.name === "AbortError") return;
+      audioAttempt++;
+      if (retry && error.name !== "NotAllowedError" && format.value === "wav") {
+        format.value = "mp3";
+        setMedia(kind, withAnthem, offset, play || soundOn, false);
+      } else {
+        get("status").textContent = error.name === "NotAllowedError" ? text.play : text.failed;
+      }
+    };
+    audio.onerror = () => failed(audio.error || new Error("Audio failed"));
+    audio.setAttribute("src", mediaPath(kind, withAnthem));
+    if (!play) return;
+    try {
+      const request = audio.play();
+      if (request && request.catch) request.catch(failed);
+    } catch (error) { failed(error); }
+  }
+  function setSound(on) {
+    soundOn = on;
+    sound.setAttribute("aria-pressed", String(on));
+    sound.textContent = on ? text.mute : text.enable;
+    audio.muted = !on;
+  }
+  audio.onplay = () => setSound(true);
+  audio.onplaying = () => { get("status").textContent = ""; };
+
+  function loadFrame(index) {
+    const image = new Image();
+    image.alt = picture.alt;
+    image.id = "picture";
+    const entry = { index, image, failed: false };
+    image.onerror = () => { entry.failed = true; };
+    image.src = "/assets/tv-basic/frame-" + twoDigits(index) + ".jpg";
+    pendingFrame = entry;
+  }
+  function showFrame(elapsed) {
+    const desired = Math.min(61, Math.floor(elapsed));
+    if (pendingFrame && pendingFrame.index <= desired && pendingFrame.image.complete && pendingFrame.image.naturalWidth) {
+      picture.parentNode.replaceChild(pendingFrame.image, picture);
+      picture = pendingFrame.image;
+      shownFrame = pendingFrame.index;
+      pendingFrame = null;
+    }
+    if (!pendingFrame || pendingFrame.failed && pendingFrame.index !== desired) {
+      if (desired !== shownFrame) loadFrame(desired);
+      else if (desired < 61) loadFrame(desired + 1);
+    }
+  }
+  function showSkyline() {
+    if (shownFrame >= 0) picture.src = "/assets/tv-basic/skyline.jpg";
+    shownFrame = -1;
+    pendingFrame = null;
+  }
+
+  function activeTarget(now) { return rehearsalTarget || clock.read(now).target; }
+
+  sound.onclick = () => {
+    if (soundOn) {
+      setSound(false);
+      return;
+    }
+    setSound(true);
+    const remaining = activeTarget(Date.now()) - Date.now();
+    if (remaining > 10000) setMedia("test", false, 0, true, true);
+    else if (audioKind === "show" && audio.paused) {
+      setMedia("show", audioHasAnthem, Math.max(0, 10 - remaining / 1000), true, true);
+    }
+    update();
+  };
+  get("rehearse").onclick = () => {
+    if (rehearsalTarget !== null) {
+      rehearsalTarget = null;
+      audioAttempt++;
+      audio.pause();
+      setSound(false);
+      audioTarget = null;
+      setMedia("test", false, 0, false, false);
+      showSkyline();
+    } else {
+      rehearsalTarget = Date.now() + 10000;
+      audioTarget = rehearsalTarget;
+      setSound(true);
+      loadFrame(0);
+      setMedia("show", anthem.checked, 0, true, true);
+    }
+    update();
+  };
+  zone.onchange = () => {
+    save("zone", zone.value);
+    setupClock();
+    update();
+  };
+  anthem.onchange = () => save("anthem", anthem.checked ? "yes" : "no");
+  format.onchange = () => {
+    save("tv-format", format.value);
+    const position = audioKind === "show" ? Math.max(0, 10 + (Date.now() - activeTarget(Date.now())) / 1000) : 0;
+    setMedia(audioKind, audioHasAnthem, position, soundOn, false);
+  };
+  get("language").onclick = () => {
+    language = language === "ru" ? "en" : "ru";
+    save("language", language);
+    translate();
+    update();
+  };
+
+  function update() {
+    const now = Date.now();
+    const live = clock.read(now);
+    const target = rehearsalTarget || live.target;
+    const delta = target - now;
+    const elapsed = -delta / 1000;
+    const stage = stageAt(delta, false, anthem.checked);
+    const finished = stage === "greeting" || stage === "anthem";
+    const inShow = delta <= 10000 && !finished;
+    document.documentElement.dataset.stage = finished ? "greeting" : stage;
+    get("clock").textContent = live.time;
+    get("year").textContent = live.year;
+    get("heading").textContent = stage === "film" || finished ? text.happy : text.title;
+    const values = countdown(delta);
+    get("digits").textContent = stage === "last" ? String(Number(values[3])) :
+      (stage === "final" ? values.slice(2) : values).join(" : ");
+    sound.textContent = soundOn ? text.mute : text.enable;
+    get("rehearse").textContent = rehearsalTarget === null ? text.rehearse : text.leave;
+    get("rehearse").disabled = rehearsalTarget === null && delta > 0 && delta <= 300000;
+    anthem.disabled = inShow;
+    if (inShow && audioTarget !== target) {
+      audioTarget = target;
+      setMedia("show", anthem.checked, Math.max(0, elapsed + 10), soundOn, true);
+    }
+    if (stage === "last" && !pendingFrame) loadFrame(0);
+    if (stage === "film") showFrame(elapsed);
+  }
+  translate();
+  setMedia("test", false, 0, false, true);
+  update();
+  setInterval(update, 200);
+}());

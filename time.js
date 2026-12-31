@@ -1,3 +1,20 @@
+const cities = [
+  ["local"], ["Europe/Kaliningrad","Калининград","Kaliningrad"], ["Europe/Moscow","Москва","Moscow"],
+  ["Europe/Samara","Самара","Samara"], ["Asia/Yekaterinburg","Екатеринбург","Yekaterinburg"],
+  ["Asia/Omsk","Омск","Omsk"], ["Asia/Novosibirsk","Новосибирск","Novosibirsk"],
+  ["Asia/Irkutsk","Иркутск","Irkutsk"], ["Asia/Yakutsk","Якутск","Yakutsk"],
+  ["Asia/Vladivostok","Владивосток","Vladivostok"], ["Asia/Magadan","Магадан","Magadan"],
+  ["Asia/Kamchatka","Камчатка","Kamchatka"],
+  ["America/Los_Angeles","Лос-Анджелес","Los Angeles"], ["America/New_York","Нью-Йорк","New York"],
+  ["Europe/Lisbon","Лиссабон","Lisbon"], ["Europe/London","Лондон","London"],
+  ["Europe/Berlin","Берлин","Berlin"], ["Europe/Belgrade","Белград","Belgrade"],
+  ["Asia/Nicosia","Лимассол","Limassol"], ["Asia/Jerusalem","Тель-Авив","Tel Aviv"],
+  ["Europe/Istanbul","Стамбул","Istanbul"], ["Asia/Tbilisi","Тбилиси","Tbilisi"],
+  ["Asia/Yerevan","Ереван","Yerevan"], ["Asia/Dubai","Дубай","Dubai"],
+  ["Asia/Almaty","Алматы","Almaty"], ["Asia/Bangkok","Пхукет","Phuket"],
+  ["Asia/Makassar","Бали","Bali"]
+];
+
 // January 1 midnight is a wall-clock time in the selected IANA zone.
 // Cache its UTC instant. Always subtract the current clock, even after sleep.
 class NewYearClock {
@@ -15,6 +32,7 @@ class NewYearClock {
     for (const {type, value} of this.format.formatToParts(ms)) {
       if (type !== "literal") values[type] = Number(value);
     }
+    if (values.hour === 24) values.hour = 0;
     return values;
   }
 
@@ -38,7 +56,7 @@ class NewYearClock {
     // Keep the chimes and greeting available throughout the first hour.
     const celebrating = p.month === 1 && p.day === 1 && p.hour === 0;
     const year = celebrating ? p.year : p.year + 1;
-    if (this.snapshot?.year !== year) this.target = this.midnight(year);
+    if (!this.snapshot || this.snapshot.year !== year) this.target = this.midnight(year);
     this.snapshot = {
       year, target: this.target,
       time: [p.hour, p.minute, p.second].map(twoDigits).join(":")

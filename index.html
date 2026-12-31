@@ -16,16 +16,15 @@
   <meta property="og:image:height" content="720">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/clock.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/moscow.webp" as="image">
+  <link rel="preload" href="assets/moscow.jpg" as="image">
   <link rel="stylesheet" href="style.css">
   <script defer src="time.js"></script>
+  <script defer src="tv.js"></script>
   <script defer src="app.js"></script>
   <script defer src="sky.js"></script>
-  <script defer src="assets/chimes.js"></script>
-  <script defer src="assets/anthem.js"></script>
 </head>
 <body>
-  <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <svg class="icons" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true">
     <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5.2-8 12-8 12S4 15.2 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></symbol>
     <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
@@ -36,26 +35,28 @@
     <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></symbol>
     <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
-    <symbol id="flake" viewBox="0 0 24 24"><g id="arm"><path d="M12 1v22M9 3l3 3 3-3M9 21l3-3 3 3"/></g><use href="#arm" transform="rotate(60 12 12)"/><use href="#arm" transform="rotate(-60 12 12)"/></symbol>
+    <symbol id="flake" viewBox="0 0 24 24"><g id="arm"><path d="M12 1v22M9 3l3 3 3-3M9 21l3-3 3 3"/></g><use href="#arm" xlink:href="#arm" transform="rotate(60 12 12)"/><use href="#arm" xlink:href="#arm" transform="rotate(-60 12 12)"/></symbol>
     <symbol id="spark" viewBox="0 0 32 44"><path fill="currentColor" stroke="none" d="M16 0C18 18 18 19 32 22 18 24 18 26 16 44 14 26 14 24 0 22 14 19 14 18 16 0Z"/></symbol>
   </svg>
   <div class="backdrop" aria-hidden="true"></div>
   <canvas id="sky" aria-hidden="true"></canvas>
-  <video id="film" playsinline muted preload="auto" disablepictureinpicture src="assets/kuranty.mp4" aria-label="Спасская башня в полночь"></video>
+  <video id="film" playsinline muted preload="auto" disablepictureinpicture aria-label="Спасская башня в полночь"></video>
+  <canvas id="tvFootage" width="320" height="180" role="img" aria-label="Спасская башня в полночь"></canvas>
   <div id="portraitFilm" aria-hidden="true">
     <div class="filmGreeting"><span data-copy="happy">С Новым годом!</span><strong id="filmYear"></strong></div>
     <div id="strikes"></div>
   </div>
   <header>
-    <button id="leave" class="glass pill" hidden><svg><use href="#close"/></svg><span></span></button>
+    <button id="leave" class="glass pill" hidden><svg><use href="#close" xlink:href="#close"/></svg><span></span></button>
     <button id="location" aria-haspopup="dialog" class="glass pill">
-      <svg><use href="#pin"/></svg><span id="city">Моё время</span>
-      <time id="clock">00:00:00</time><svg><use href="#chevron"/></svg>
+      <svg><use href="#pin" xlink:href="#pin"/></svg><span id="city">Моё время</span>
+      <time id="clock">00:00:00</time><svg><use href="#chevron" xlink:href="#chevron"/></svg>
     </button>
     <div class="tools">
       <button id="language" class="glass circle" lang="en" aria-label="English">EN</button>
-      <button id="movieSound" class="glass pill" hidden><svg><use href="#volume"/></svg><span></span></button>
-      <button id="fullscreen" class="glass circle" aria-label="На весь экран"><svg><use href="#expand"/></svg></button>
+      <button id="movieSound" class="glass pill" hidden><svg><use href="#volume" xlink:href="#volume"/></svg><span></span></button>
+      <button id="startMovie" class="glass pill" hidden><svg><use href="#play" xlink:href="#play"/></svg><span data-copy="startMovie">Запустить видео</span></button>
+      <button id="fullscreen" class="glass circle" aria-label="На весь экран"><svg><use href="#expand" xlink:href="#expand"/></svg></button>
     </div>
   </header>
   <main>
@@ -63,9 +64,9 @@
       <h1 id="heading">
         <span class="overline"><i></i><span id="title">До Нового года</span><i></i></span>
         <span class="year">
-          <span class="glints" aria-hidden="true"><svg><use href="#spark"/></svg><svg><use href="#spark"/></svg><svg><use href="#spark"/></svg></span>
+          <span class="glints" aria-hidden="true"><svg><use href="#spark" xlink:href="#spark"/></svg><svg><use href="#spark" xlink:href="#spark"/></svg><svg><use href="#spark" xlink:href="#spark"/></svg></span>
           <span id="year"></span>
-          <span class="glints" aria-hidden="true"><svg><use href="#spark"/></svg><svg><use href="#spark"/></svg><svg><use href="#spark"/></svg></span>
+          <span class="glints" aria-hidden="true"><svg><use href="#spark" xlink:href="#spark"/></svg><svg><use href="#spark" xlink:href="#spark"/></svg><svg><use href="#spark" xlink:href="#spark"/></svg></span>
         </span>
       </h1>
       <div id="timer" role="timer" aria-live="off">
@@ -77,10 +78,10 @@
       <p id="wish" data-copy="wish" hidden>Загадайте желание</p>
       <div class="actions">
         <button id="sound" class="pill primary" aria-pressed="false">
-          <svg><use href="#volume"/></svg><span>Включить звук</span>
+          <svg><use href="#volume" xlink:href="#volume"/></svg><span>Включить звук</span>
         </button>
         <button id="rehearse" class="pill glass">
-          <svg><use href="#play"/></svg><span>Репетиция</span>
+          <svg><use href="#play" xlink:href="#play"/></svg><span>Репетиция</span>
         </button>
       </div>
       <div class="actions extra">
@@ -90,22 +91,22 @@
     </section>
   </main>
   <footer>
-    <button id="about" aria-haspopup="dialog"><svg><use href="#info"/></svg><span data-copy="about">О проекте</span></button>
+    <button id="about" aria-haspopup="dialog"><svg><use href="#info" xlink:href="#info"/></svg><span data-copy="about">О проекте</span></button>
     <label class="anthemOption glass pill"><input type="checkbox" role="switch" id="anthem"><span data-copy="anthem">Гимн после курантов</span></label>
-    <button id="snow" class="glass circle" aria-pressed="true" aria-label="Снег"><svg><use href="#flake"/></svg></button>
+    <button id="snow" class="glass circle" aria-pressed="true" aria-label="Снег"><svg><use href="#flake" xlink:href="#flake"/></svg></button>
   </footer>
   <div id="notice" role="status" hidden></div>
   <dialog id="zones" aria-labelledby="zonesTitle">
     <div class="dialogHead">
       <h2 id="zonesTitle" data-copy="zoneTitle">Часовой пояс</h2>
-      <button class="dismiss"><svg><use href="#close"/></svg></button>
+      <button class="dismiss"><svg><use href="#close" xlink:href="#close"/></svg></button>
     </div>
     <div id="zoneList"></div>
   </dialog>
   <dialog id="details" aria-labelledby="detailsTitle">
     <div class="dialogHead">
       <h2 id="detailsTitle" data-copy="about">О проекте</h2>
-      <button class="dismiss"><svg><use href="#close"/></svg></button>
+      <button class="dismiss"><svg><use href="#close" xlink:href="#close"/></svg></button>
     </div>
     <div class="copy">
       <p data-copy="intro">В 23:55 начинается пятиминутный отсчёт. В полночь звучат перезвон курантов Спасской башни и двенадцать ударов колокола.</p>

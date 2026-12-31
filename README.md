@@ -12,5 +12,9 @@ Open [index.html](index.html) in a browser. Keep the files together. No build, s
 
 The timing depends on the system clock, browser scheduling and sound hardware. Bluetooth and TV audio processing may add a delay. The video is a recording from 2025.
 
+Smart TV browsers open [the basic TV page](https://kuranty.party/tv.html). It shows one small JPEG at a time and uses the browser's native audio controls. The countdown, chimes, and optional anthem are together in one audio file. Try **WAV** first, or select **MP3** if the TV cannot play it. The page also links to an MP4 for a USB media player.
+
+Open [the fresh entry page](https://kuranty.party/live.html) if a browser still shows an old version. The regular page checks for updates online and can still use the offline copy when disconnected.
+
 Run `node --test test-time.cjs` to check the time calculations. See [credits and licenses](CREDITS.md).
 On HTTPS, opening the site in December (device or selected time zone) saves the show for offline use. Check About before disconnecting. Browser storage can be cleared or evicted. Bump the cache version in sw.js with each release and deploy it alongside the assets. Run node test-offline.cjs with Playwright and Chrome installed to simulate a December offline rehearsal.
