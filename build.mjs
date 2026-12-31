@@ -35,6 +35,8 @@ function rewrite(name, pattern, replacement) {
   writeFileSync(path, after);
 }
 rewrite("index.html", /(href|src)="((?:style\.css|(?:time|tv|app|sky)\.js|assets\/[^"]+))"/g, `$1="${cdn}$2"`);
+rewrite("tv-basic.html", 'src="/live-time.js"', `src="${cdn}time.js"`);
+rewrite("tv-basic.html", 'src="/tv-basic.js?v=2"', `src="${cdn}tv-basic.js"`);
 rewrite("sw.js", 'const release = "";', `const release = "${cdn}";`);
 // GitHub serves these as plain downloads, which is what the USB page needs.
 rewrite("tv-usb.html", /href="\/(assets\/[^"]+)"/g, `href="${raw}$1"`);
