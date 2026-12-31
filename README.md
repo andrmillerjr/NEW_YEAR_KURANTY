@@ -18,3 +18,5 @@ Open [the fresh entry page](https://kuranty.party/live.html) if a browser still 
 
 Run `node --test test-time.cjs` to check the time calculations. See [credits and licenses](CREDITS.md).
 On HTTPS, opening the site in December (device or selected time zone) saves the show for offline use. Check About before disconnecting. Browser storage can be cleared or evicted. Bump the cache version in sw.js with each release and deploy it alongside the assets. Run node test-offline.cjs with Playwright and Chrome installed to simulate a December offline rehearsal.
+
+`npm run build` creates `dist` for kuranty.party. Its pages load scripts, styles and media from jsDelivr, pinned to the current commit, because some Russian providers cut kuranty.party connections off after about 25 KB. Commit and push first, then run `npm run build` and `npm run deploy`.

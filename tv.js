@@ -16,7 +16,7 @@ class TvShow {
     if (!this.sheets[index]) {
       const image = new Image();
       this.sheets[index] = image;
-      image.src = "assets/tv/frames-" + String(index).padStart(2, "0") + ".jpg";
+      image.src = mediaBase + "tv/frames-" + String(index).padStart(2, "0") + ".jpg";
     }
     return this.sheets[index];
   }
@@ -55,7 +55,7 @@ class TvShow {
 
   testSound() {
     this.stop();
-    this.play("assets/test-strike.mp3", 0, () => this.report("testReady"),
+    this.play(mediaBase + "test-strike.mp3", 0, () => this.report("testReady"),
       () => this.report("testFailed"));
   }
 
@@ -63,7 +63,7 @@ class TvShow {
     this.target = target;
     this.blocked = false;
     const name = withAnthem ? "show-with-anthem" : "show";
-    this.play("assets/tv/" + name + "." + format, position, () => this.report("playing"), error => {
+    this.play(mediaBase + "tv/" + name + "." + format, position, () => this.report("playing"), error => {
       if (format === "mp3" && error.name !== "NotAllowedError") {
         this.startSound(target, Math.max(0, 10 + (Date.now() - target) / 1000), withAnthem, "m4a");
       } else {

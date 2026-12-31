@@ -7,9 +7,14 @@ const tv = new URLSearchParams(location.search).get("desktop") !== "1" &&
   /smart[- ]?tv|tizen|hbbtv|web[o0]s|netcast|viera|googletv|aft[a-z]+\b/i.test(navigator.userAgent);
 root.classList.toggle("tv", tv);
 const AudioEngine = window.AudioContext || window.webkitAudioContext;
-const desktopMovie = "assets/kuranty.mp4";
-const tvMovie = "assets/kuranty-tv-show.mp4";
-const tvWebMovie = "assets/kuranty-tv-show.webm";
+// Media sits next to this script. The published page loads the script from
+// jsDelivr, because some Russian providers cut kuranty.party off after 25 KB.
+const mediaBase = new URL("assets/", document.currentScript.src).href;
+// jsDelivr refuses files over 20 MB, so only a local copy plays the large movie.
+const remoteMedia = new URL(mediaBase).origin !== location.origin && location.protocol !== "file:";
+const tvMovie = mediaBase + "kuranty-tv-show.mp4";
+const desktopMovie = remoteMedia ? tvMovie : mediaBase + "kuranty.mp4";
+const tvWebMovie = mediaBase + "kuranty-tv-show.webm";
 let nativeSound = tv || !AudioEngine;
 let filmPath = nativeSound ? tvMovie : desktopMovie;
 if (!tv) film.src = filmPath;
@@ -193,7 +198,7 @@ function loadSoundData(name, variable) {
   if (soundScripts[name]) return soundScripts[name];
   soundScripts[name] = new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = "assets/" + name + ".js";
+    script.src = mediaBase + name + ".js";
     script.onload = () => window[variable] ? resolve(window[variable]) : reject(new Error("Missing audio data"));
     script.onerror = () => reject(new Error("Could not load audio data"));
     document.head.appendChild(script);
@@ -310,7 +315,7 @@ function primeFilm() {
 function playNativeTrack(kind, position) {
   if (!nativeTrack) nativeTrack = new Audio();
   if (nativeKind !== kind) {
-    nativeTrack.src = "assets/" + kind + ".mp3";
+    nativeTrack.src = mediaBase + kind + ".mp3";
     nativeKind = kind;
   }
   const attempt = soundAttempt;
@@ -436,7 +441,7 @@ function playCountdownTone(delta, target) {
           position < countdownAudio.seekable.end(0)) countdownAudio.currentTime = position;
     };
     countdownAudio.onerror = failed;
-    countdownAudio.src = "assets/countdown-beeps.mp3";
+    countdownAudio.src = mediaBase + "countdown-beeps.mp3";
     playMedia(countdownAudio, failed);
   }
   if (!countdownAudioFailed || !audioContext || audioContext.state !== "running") return;
@@ -460,7 +465,7 @@ function playCountdownTone(delta, target) {
 }
 
 function filmLead() {
-  return filmPath === desktopMovie ? videoLead : tvVideoLead;
+  return filmPath === tvMovie || filmPath === tvWebMovie ? tvVideoLead : videoLead;
 }
 
 function seekFilm(position) {
@@ -547,7 +552,7 @@ function startFilm(position, target, now) {
 }
 
 function failVideo() {
-  if (filmPath === desktopMovie) {
+  if (filmPath === desktopMovie && desktopMovie !== tvMovie) {
     selectFilm(tvMovie);
     return;
   }
@@ -832,7 +837,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
         });
       }
       await navigator.serviceWorker.ready;
-      const media = await caches.match(tvShow ? "assets/tv/show.mp3" : filmPath);
+      const media = await caches.match(tvShow ? mediaBase + "tv/show.mp3" : filmPath);
       if (!media) throw new Error("Missing offline media");
       useCachedMovie();
       report("Готово к просмотру без интернета", "Ready for offline playback");

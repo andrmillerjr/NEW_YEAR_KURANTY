@@ -3,25 +3,30 @@ const base = new URL(self.registration.scope).pathname;
 const prefix = base === "/" ? "kuranty-v" : "kuranty-" + base + "-v";
 const tv = new URL(self.location.href).searchParams.has("tv") ||
   /smart[- ]?tv|tizen|hbbtv|web[o0]s|netcast|viera|googletv|aft[a-z]+\b/i.test(self.navigator.userAgent);
-const version = prefix + "11-" + (tv ? "tv" : "desktop");
+// build.mjs fills this in when scripts and media are served from jsDelivr.
+const release = "";
+const page = self.location.origin + base;
+const version = prefix + "12-" + (tv ? "tv" : "desktop");
 const tvFiles = [
   "/assets/tv/tower.jpg", "/assets/tv/show.mp3", "/assets/tv/show.m4a",
   "/assets/tv/show-with-anthem.mp3", "/assets/tv/show-with-anthem.m4a",
   ...Array.from({ length: 11 }, (_, i) => "/assets/tv/frames-" + String(i).padStart(2, "0") + ".jpg")
 ];
 const desktopFiles = [
-  "/assets/kuranty.mp4", "/assets/kuranty-tv-show.mp4", "/assets/kuranty-tv-show.webm",
+  // jsDelivr refuses files over 20 MB.
+  ...(release ? [] : ["/assets/kuranty.mp4"]),
+  "/assets/kuranty-tv-show.mp4", "/assets/kuranty-tv-show.webm",
   "/assets/chimes.js", "/assets/anthem.js", "/assets/chimes.mp3", "/assets/anthem.mp3",
   "/assets/countdown-beeps.mp3"
 ];
-const files = [
-  "/", "/style.css", "/time.js", "/tv.js", "/app.js", "/sky.js",
+const files = [page, ...[
+  "/style.css", "/time.js", "/tv.js", "/app.js", "/sky.js",
   "/assets/clock.svg", "/assets/moscow.jpg", "/assets/test-strike.mp3",
   ...(tv ? tvFiles : desktopFiles),
   "/assets/fonts/manrope-latin.woff2", "/assets/fonts/manrope-cyrillic.woff2",
   "/assets/fonts/prata-latin.woff2", "/assets/fonts/prata-cyrillic.woff2"
-].map(path => base + path.slice(1));
-const bootFiles = ["style.css", "time.js", "tv.js", "app.js", "sky.js"].map(path => base + path);
+].map(path => (release || page) + path.slice(1))];
+const bootFiles = ["style.css", "time.js", "tv.js", "app.js", "sky.js"].map(path => page + path);
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(version);
   await cache.addAll(files.map(path => new Request(path, {cache:"no-cache"})));
@@ -36,12 +41,12 @@ self.addEventListener("activate", event => event.waitUntil((async () => {
 self.addEventListener("fetch", event => {
   const req = event.request;
   const url = new URL(req.url);
-  const page = req.mode === "navigate" && (!/\.\w+$/.test(url.pathname) || url.pathname === base + "index.html");
-  const path = page || url.pathname === base + "index.html" ? base : url.pathname;
-  if (req.method !== "GET" || url.origin !== self.location.origin || !files.includes(path)) return;
+  const isPage = req.mode === "navigate" && (!/\.\w+$/.test(url.pathname) || url.pathname === base + "index.html");
+  const path = url.origin === self.location.origin && (isPage || url.pathname === base + "index.html") ? page : url.origin + url.pathname;
+  if (req.method !== "GET" || !files.includes(path)) return;
   event.respondWith((async () => {
     const cached = await caches.match(path, {cacheName:version});
-    if (page || bootFiles.includes(path)) {
+    if (path === page || bootFiles.includes(path)) {
       try {
         const fresh = await fetch(req, { cache: "no-cache" });
         if (fresh.ok || !cached) return fresh;
