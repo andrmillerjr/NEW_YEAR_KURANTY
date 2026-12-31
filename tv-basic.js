@@ -1,6 +1,13 @@
 "use strict";
 
 (function () {
+  // Some Russian providers cut kuranty.party connections off after about 25 KB
+  // (Cloudflare throttling), so pictures and sound come from the public copy of
+  // the repository on jsDelivr. The second host is used if the first one fails.
+  const mediaVersion = "/gh/andrmillerjr/NEW_YEAR_KURANTY@f0b3b527800dd4de72776299cc597069e8f175b7/assets/";
+  const mediaHosts = ["https://cdn.jsdelivr.net", "https://fastly.jsdelivr.net"];
+  let mediaHost = 0;
+  const media = path => mediaHosts[mediaHost] + mediaVersion + path;
   const get = id => document.getElementById(id);
   const audio = get("audio");
   const format = get("format");
@@ -11,15 +18,15 @@
     ru: {
       local: "Моё время", zone: "Часовой пояс", title: "До Нового года", happy: "С Новым годом!",
       enable: "Включить звук", mute: "Выключить звук", rehearse: "Репетиция", leave: "Выйти из репетиции",
-      anthem: "Гимн после курантов", format: "Формат звука", file: "Видео для USB",
-      anthemFile: "Видео для USB с гимном", desktop: "Версия для ПК",
+      anthem: "Гимн после курантов", format: "Формат звука",
+      openVideo: "Открыть видео", usb: "USB с компьютера", desktop: "Версия для ПК",
       play: "Нажмите ▶ на аудиоплеере.", failed: "Не удалось запустить звук. Выберите другой формат и нажмите ▶."
     },
     en: {
       local: "My Time", zone: "Time zone", title: "Countdown to", happy: "Happy New Year!",
       enable: "Enable sound", mute: "Mute", rehearse: "Rehearse", leave: "Exit rehearsal",
-      anthem: "Anthem after the chimes", format: "Audio format", file: "USB video",
-      anthemFile: "USB video with anthem", desktop: "Desktop site",
+      anthem: "Anthem after the chimes", format: "Audio format",
+      openVideo: "Open video", usb: "USB from a computer", desktop: "Desktop site",
       play: "Press Play on the audio player.", failed: "Could not start audio. Choose another format and press Play."
     }
   };
@@ -45,6 +52,10 @@
   let soundOn = false;
   anthem.checked = pref("anthem", "no") === "yes";
   format.value = pref("tv-format", "wav") === "mp3" ? "mp3" : "wav";
+
+  function updateVideoLink() {
+    get("openVideo").href = media(anthem.checked ? "tv-basic/usb-with-anthem.mp4" : "kuranty-tv-show.mp4");
+  }
 
   function translate() {
     text = labels[language];
@@ -76,9 +87,9 @@
   }
 
   function mediaPath(kind, withAnthem) {
-    if (kind === "test") return format.value === "wav" ? "/assets/tv-basic/test.wav" : "/assets/test-strike.mp3";
+    if (kind === "test") return media(format.value === "wav" ? "tv-basic/test.wav" : "test-strike.mp3");
     const name = withAnthem ? "show-with-anthem" : "show";
-    return format.value === "wav" ? "/assets/tv-basic/" + name + ".wav" : "/assets/tv/" + name + ".mp3";
+    return media(format.value === "wav" ? "tv-basic/" + name + ".wav" : "tv/" + name + ".mp3");
   }
   function setMedia(kind, withAnthem, offset, play, retry) {
     const attempt = ++audioAttempt;
@@ -99,6 +110,7 @@
       audioAttempt++;
       if (retry && error.name !== "NotAllowedError" && format.value === "wav") {
         format.value = "mp3";
+        mediaHost = 1;
         setMedia(kind, withAnthem, offset, play || soundOn, false);
       } else {
         get("status").textContent = error.name === "NotAllowedError" ? text.play : text.failed;
@@ -126,8 +138,8 @@
     image.alt = picture.alt;
     image.id = "picture";
     const entry = { index, image, failed: false };
-    image.onerror = () => { entry.failed = true; };
-    image.src = "/assets/tv-basic/frame-" + twoDigits(index) + ".jpg";
+    image.onerror = () => { entry.failed = true; mediaHost = 1; };
+    image.src = media("tv-basic/frame-" + twoDigits(index) + ".jpg");
     pendingFrame = entry;
   }
   function showFrame(elapsed) {
@@ -144,7 +156,7 @@
     }
   }
   function showSkyline() {
-    if (shownFrame >= 0) picture.src = "/assets/tv-basic/skyline.jpg";
+    if (shownFrame >= 0) picture.src = media("tv-basic/skyline.jpg");
     shownFrame = -1;
     pendingFrame = null;
   }
@@ -187,7 +199,10 @@
     setupClock();
     update();
   };
-  anthem.onchange = () => save("anthem", anthem.checked ? "yes" : "no");
+  anthem.onchange = () => {
+    save("anthem", anthem.checked ? "yes" : "no");
+    updateVideoLink();
+  };
   format.onchange = () => {
     save("tv-format", format.value);
     const position = audioKind === "show" ? Math.max(0, 10 + (Date.now() - activeTarget(Date.now())) / 1000) : 0;
@@ -228,6 +243,7 @@
     if (stage === "film") showFrame(elapsed);
   }
   translate();
+  updateVideoLink();
   setMedia("test", false, 0, false, true);
   update();
   setInterval(update, 200);

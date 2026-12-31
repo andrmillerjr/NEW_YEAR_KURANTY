@@ -12,7 +12,7 @@ Open [index.html](index.html) in a browser. Keep the files together. No build, s
 
 The timing depends on the system clock, browser scheduling and sound hardware. Bluetooth and TV audio processing may add a delay. The video is a recording from 2025.
 
-Smart TV browsers open [the basic TV page](https://kuranty.party/tv.html). It shows one small JPEG at a time and uses the browser's native audio controls. The countdown, chimes, and optional anthem are together in one audio file. Try **WAV** first, or select **MP3** if the TV cannot play it. The page also links to an MP4 for a USB media player.
+Smart TV browsers open [the TV page](https://kuranty.party/tv.html). It shows one small JPEG at a time for the tower footage and uses the browser's native audio controls. The countdown, chimes, and optional anthem are together in one audio file. Try **WAV** first, or select **MP3** if the TV cannot play it. Use [the USB download page](https://kuranty.party/usb.html) on a computer to save an MP4 to a USB drive.
 
 Open [the fresh entry page](https://kuranty.party/live.html) if a browser still shows an old version. The regular page checks for updates online and can still use the offline copy when disconnected.
 

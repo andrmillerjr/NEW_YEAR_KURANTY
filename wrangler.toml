@@ -10,6 +10,8 @@ binding = "ASSETS"
 run_worker_first = [
   "/",
   "/tv.html",
+  "/usb.html",
+  "/tv-layout.js",
   "/live.html",
   "/live-*.js",
   "/live-style.css",

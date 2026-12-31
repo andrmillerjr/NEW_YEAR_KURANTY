@@ -34,7 +34,8 @@ const releasePaths = {
   "/live-time.js": "/time.js",
   "/live-tv.js": "/tv.js",
   "/live-app.js": "/app.js",
-  "/live-sky.js": "/sky.js"
+  "/live-sky.js": "/sky.js",
+  "/tv-layout.js": "/tv-basic.js"
 };
 const releaseAliases = Object.fromEntries(Object.entries(releasePaths).map(([alias, path]) => [path, alias]));
 
@@ -63,16 +64,21 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const pathname = url.pathname;
+    const tvBrowser = /smart[- ]?tv|tizen|hbbtv|web[o0]s|netcast|viera|googletv|aft[a-z]+\b/i.test(request.headers.get("User-Agent") || "");
     if (request.method === "GET" || request.method === "HEAD") {
-      if (pathname === "/tv.html") {
-        url.pathname = "/tv-basic";
+      if (pathname === "/tv.html" || pathname === "/usb.html") {
+        url.pathname = pathname === "/tv.html" ? "/tv-basic" : "/tv-usb";
         const page = await env.ASSETS.fetch(new Request(url, { method: request.method }));
         const headers = new Headers(page.headers);
         headers.set("Cache-Control", "no-store");
-        return new Response(page.body, { status: page.status, headers });
+        const response = new Response(page.body, { status: page.status, headers });
+        if (pathname === "/usb.html" && request.method === "GET" && tvBrowser && page.ok) {
+          return new HTMLRewriter().on(".usb-downloads", { element: element => element.remove() }).transform(response);
+        }
+        return response;
       }
       if ((pathname === "/" || pathname === "/live.html") && url.searchParams.get("desktop") !== "1" &&
-          /smart[- ]?tv|tizen|hbbtv|web[o0]s|netcast|viera|googletv|aft[a-z]+\b/i.test(request.headers.get("User-Agent") || "")) {
+          tvBrowser) {
         return new Response(null, { status: 302, headers: { Location: "/tv.html", "Cache-Control": "no-store" } });
       }
     }
