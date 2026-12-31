@@ -212,7 +212,7 @@ h2 { font: 400 26px var(--display); color: var(--gold) }
   body { min-height: 530px }
   .backdrop { background-size: max(225vw,200vh) auto }
   .backdrop::before {
-    top: auto; height: 49%; background-size: 100% 100%,cover; background-position: 76% 10%;
+    top: auto; bottom: 0; height: 49%; background-size: 100% 100%,cover; background-position: 76% 10%;
     -webkit-mask-image: linear-gradient(transparent, black 2%); mask-image: linear-gradient(transparent, black 2%); border: none;
   }
   .backdrop::after {
