@@ -9,13 +9,13 @@
   let w, h, flakes, frame = 0, last = 0, nextBurst = 0;
   let sparks = [];
   function size() {
-    const dpr = Math.min(tv ? 1 : 1.7, window.devicePixelRatio || 1);
+    const dpr = tvBrowser ? .5 : Math.min(1.7, window.devicePixelRatio || 1);
     w = canvas.clientWidth;
     h = canvas.clientHeight;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     ctx.scale(dpr, dpr);
-    flakes = Array.from({length: Math.min(tv ? 75 : 230, Math.round(w * h / 6600))}, () => ({
+    flakes = Array.from({length: Math.min(tvBrowser ? 50 : 230, Math.round(w * h / 6600))}, () => ({
       x: Math.random() * w, y: Math.random() * h,
       r: .4 + Math.random() ** 3 * 1.65,
       phase: Math.random() * 6.28, speed: .5 + Math.random()
@@ -35,7 +35,7 @@
   }
   function draw(now) {
     frame = requestAnimationFrame(draw);
-    if (now - last < 32) return;
+    if (now - last < (tvBrowser ? 60 : 32)) return;
     const dt = Math.min(.075, (now - last) / 1000);
     last = now;
     ctx.clearRect(0,0,w,h);
@@ -72,7 +72,7 @@
     ctx.clearRect(0,0,w,h);
     control.setAttribute("aria-pressed", moving);
     label(control, moving ? copy.snowOff : copy.snowOn);
-    if (moving && stage !== "film" && !document.hidden) frame = requestAnimationFrame(draw);
+    if (moving && stage !== "film" && !(tvBrowser && stage === "last") && !document.hidden) frame = requestAnimationFrame(draw);
   }
   control.onclick = () => {
     moving = !moving;

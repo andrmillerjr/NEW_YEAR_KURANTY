@@ -6,7 +6,7 @@ const tv = new URL(self.location.href).searchParams.has("tv") ||
 // build.mjs fills this in when scripts and media are served from jsDelivr.
 const release = "";
 const page = self.location.origin + base;
-const version = prefix + "12-" + (tv ? "tv" : "desktop");
+const version = prefix + "13-" + (tv ? "tv" : "desktop");
 const tvFiles = [
   "/assets/tv/tower.jpg", "/assets/tv/show.mp3", "/assets/tv/show.m4a",
   "/assets/tv/show-with-anthem.mp3", "/assets/tv/show-with-anthem.m4a",

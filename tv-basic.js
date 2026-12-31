@@ -50,6 +50,7 @@
   let audioKind = "test";
   let audioHasAnthem = false;
   let soundOn = false;
+  let rehearsalWait = 0;
   anthem.checked = pref("anthem", "no") === "yes";
   format.value = pref("tv-format", "wav") === "mp3" ? "mp3" : "wav";
 
@@ -92,6 +93,9 @@
     return media(format.value === "wav" ? "tv-basic/" + name + ".wav" : "tv/" + name + ".mp3");
   }
   function setMedia(kind, withAnthem, offset, play, retry) {
+    // The show may already be loading since the last minute. Keep that copy.
+    const prepared = play && offset < 1 && kind === "show" && audioKind === "show" && audioHasAnthem === withAnthem &&
+      audio.paused && !audio.error && audio.currentTime < .1 && audio.getAttribute("src") === mediaPath(kind, withAnthem);
     const attempt = ++audioAttempt;
     audioKind = kind;
     audioHasAnthem = withAnthem;
@@ -111,13 +115,15 @@
       if (retry && error.name !== "NotAllowedError" && format.value === "wav") {
         format.value = "mp3";
         mediaHost = 1;
-        setMedia(kind, withAnthem, offset, play || soundOn, false);
+        const due = kind === "test" || activeTarget(Date.now()) - Date.now() <= 10000;
+        setMedia(kind, withAnthem, offset, play || soundOn && due, false);
       } else {
+        rehearsalWait = 0;
         get("status").textContent = error.name === "NotAllowedError" ? text.play : text.failed;
       }
     };
     audio.onerror = () => failed(audio.error || new Error("Audio failed"));
-    audio.setAttribute("src", mediaPath(kind, withAnthem));
+    if (!prepared) audio.setAttribute("src", mediaPath(kind, withAnthem));
     if (!play) return;
     try {
       const request = audio.play();
@@ -131,7 +137,14 @@
     audio.muted = !on;
   }
   audio.onplay = () => setSound(true);
-  audio.onplaying = () => { get("status").textContent = ""; };
+  audio.onplaying = () => {
+    get("status").textContent = "";
+    // Start the rehearsal countdown together with its sound.
+    if (rehearsalWait && audioKind === "show") {
+      rehearsalWait = 0;
+      rehearsalTarget = audioTarget = Date.now() + 10000 - audio.currentTime * 1000;
+    }
+  };
 
   function loadFrame(index) {
     const image = new Image();
@@ -179,6 +192,7 @@
   get("rehearse").onclick = () => {
     if (rehearsalTarget !== null) {
       rehearsalTarget = null;
+      rehearsalWait = 0;
       audioAttempt++;
       audio.pause();
       setSound(false);
@@ -187,6 +201,7 @@
       showSkyline();
     } else {
       rehearsalTarget = Date.now() + 10000;
+      rehearsalWait = Date.now() + 6000;
       audioTarget = rehearsalTarget;
       setSound(true);
       loadFrame(0);
@@ -206,7 +221,8 @@
   format.onchange = () => {
     save("tv-format", format.value);
     const position = audioKind === "show" ? Math.max(0, 10 + (Date.now() - activeTarget(Date.now())) / 1000) : 0;
-    setMedia(audioKind, audioHasAnthem, position, soundOn, false);
+    const due = audioKind === "test" || activeTarget(Date.now()) - Date.now() <= 10000;
+    setMedia(audioKind, audioHasAnthem, position, soundOn && due, false);
   };
   get("language").onclick = () => {
     language = language === "ru" ? "en" : "ru";
@@ -215,8 +231,14 @@
     update();
   };
 
+  // Writing the same text again would still make the browser redraw it.
+  function show(id, value) {
+    const node = get(id);
+    if (node.textContent !== String(value)) node.textContent = value;
+  }
   function update() {
     const now = Date.now();
+    if (rehearsalWait > now) rehearsalTarget = audioTarget = now + 10000;
     const live = clock.read(now);
     const target = rehearsalTarget || live.target;
     const delta = target - now;
@@ -224,22 +246,28 @@
     const stage = stageAt(delta, false, anthem.checked);
     const finished = stage === "greeting" || stage === "anthem";
     const inShow = delta <= 10000 && !finished;
-    document.documentElement.dataset.stage = finished ? "greeting" : stage;
-    get("clock").textContent = live.time;
-    get("year").textContent = live.year;
-    get("heading").textContent = stage === "film" || finished ? text.happy : text.title;
+    const view = finished ? "greeting" : stage;
+    if (document.documentElement.dataset.stage !== view) document.documentElement.dataset.stage = view;
+    show("clock", live.time);
+    show("year", live.year);
+    show("heading", stage === "film" || finished ? text.happy : text.title);
     const values = countdown(delta);
-    get("digits").textContent = stage === "last" ? String(Number(values[3])) :
-      (stage === "final" ? values.slice(2) : values).join(" : ");
-    sound.textContent = soundOn ? text.mute : text.enable;
-    get("rehearse").textContent = rehearsalTarget === null ? text.rehearse : text.leave;
+    show("digits", stage === "last" ? String(Number(values[3])) :
+      (stage === "final" ? values.slice(2) : values).join(" : "));
+    show("sound", soundOn ? text.mute : text.enable);
+    show("rehearse", rehearsalTarget === null ? text.rehearse : text.leave);
     get("rehearse").disabled = rehearsalTarget === null && delta > 0 && delta <= 300000;
     anthem.disabled = inShow;
     if (inShow && audioTarget !== target) {
       audioTarget = target;
       setMedia("show", anthem.checked, Math.max(0, elapsed + 10), soundOn, true);
     }
-    if (stage === "last" && !pendingFrame) loadFrame(0);
+    // Load the show during the last minute, not in the middle of the countdown.
+    if (rehearsalTarget === null && delta <= 60000 && delta > 12000 && audioKind !== "show" && audio.paused) {
+      audio.preload = "auto";
+      setMedia("show", anthem.checked, 0, false, true);
+    }
+    if (delta <= 60000 && delta > 0 && !pendingFrame) loadFrame(0);
     if (stage === "film") showFrame(elapsed);
   }
   translate();

@@ -3,8 +3,10 @@
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
 const film = $("film");
-const tv = new URLSearchParams(location.search).get("desktop") !== "1" &&
-  /smart[- ]?tv|tizen|hbbtv|web[o0]s|netcast|viera|googletv|aft[a-z]+\b/i.test(navigator.userAgent);
+const tvBrowser = /smart[- ]?tv|tizen|hbbtv|web[o0]s|netcast|viera|googletv|aft[a-z]+\b/i.test(navigator.userAgent);
+const tv = tvBrowser && new URLSearchParams(location.search).get("desktop") !== "1";
+// The desktop page on a TV: same design, fewer effects for its slow processor.
+root.classList.toggle("lite", tvBrowser);
 root.classList.toggle("tv", tv);
 const AudioEngine = window.AudioContext || window.webkitAudioContext;
 // Media sits next to this script. The published page loads the script from
@@ -208,16 +210,31 @@ function loadSoundData(name, variable) {
   });
   return soundScripts[name];
 }
-if (!nativeSound) loadSoundData("chimes", "kurantyMP3").catch(() => {});
+// Unpacking the base64 scripts freezes slow devices for seconds. Use the MP3
+// itself where fetch works; the scripts remain for pages opened from a folder.
+const soundBytes = {};
+function loadSound(name, variable) {
+  if (!soundBytes[name]) {
+    const unpack = () => loadSoundData(name, variable).then(data => Uint8Array.from(atob(data), c => c.charCodeAt(0)).buffer);
+    soundBytes[name] = location.protocol === "file:" || typeof fetch !== "function" ? unpack() :
+      fetch(mediaBase + name + ".mp3").then(response => {
+        if (!response.ok) throw new Error("Could not load audio");
+        return response.arrayBuffer();
+      }).catch(unpack);
+    soundBytes[name].catch(() => { delete soundBytes[name]; });
+  }
+  // Decoding detaches the buffer, so hand it over once.
+  const bytes = soundBytes[name];
+  return { take() { delete soundBytes[name]; return bytes; } };
+}
+if (!nativeSound) loadSound("chimes", "kurantyMP3");
 const anthem = $("anthem");
 anthem.checked = getPref("anthem","no") === "yes";
+if (anthem.checked && !nativeSound) loadSound("anthem", "anthemMP3");
 let anthemBuffer, anthemLoading;
 function loadAnthem() {
   if (!anthem.checked || nativeSound || !audioContext || anthemLoading) return;
-  anthemLoading = loadSoundData("anthem", "anthemMP3").then(data => {
-    const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
-    return decodeAudio(bytes.buffer);
-  }).then(buffer => { anthemBuffer = buffer; }).catch(() => {
+  anthemLoading = loadSound("anthem", "anthemMP3").take().then(decodeAudio).then(buffer => { anthemBuffer = buffer; }).catch(() => {
     anthemLoading = null;
     anthem.checked = false;
     notify(language === "ru" ? "Не удалось загрузить гимн" : "Could not load the anthem");
@@ -270,10 +287,7 @@ function prepareAudio() {
   if (!audioContext) audioContext = new AudioEngine();
   const ready = audioContext.resume ? audioContext.resume() : undefined;
   if (!decoding) {
-    decoding = loadSoundData("chimes", "kurantyMP3").then(data => {
-      const mp3 = Uint8Array.from(atob(data), ch => ch.charCodeAt(0));
-      return decodeAudio(mp3.buffer);
-    }).then(buffer => { track = buffer; }, error => {
+    decoding = loadSound("chimes", "kurantyMP3").take().then(decodeAudio).then(buffer => { track = buffer; }, error => {
       decoding = null;
       throw error;
     });
